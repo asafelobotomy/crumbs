@@ -4,6 +4,10 @@
 version = "1.0.0"
 files = ["scripts/check-loc.sh"]
 
+[uq-fs]
+version = "1.0.0"
+files = ["crates/crumbs-core/src/uq_fs.rs"]
+
 [uq-pagetest]
 version = "1.0.0"
 dir = "tests/uq"

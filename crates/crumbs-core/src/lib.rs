@@ -23,6 +23,7 @@ pub mod sources;
 #[cfg(any(test, feature = "test-support"))]
 pub mod testing;
 pub mod trash;
+mod uq_fs;
 
 pub use env::{Distro, Env};
 pub use error::{CoreError, SourceError};
