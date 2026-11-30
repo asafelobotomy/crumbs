@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.5
+
+- **Settings are written safely:** `crumbs config` syncs the new `config.toml` to disk before it replaces the old one, so a crash or power cut leaves the old file or the new one, never an empty one.
+
 ## 0.8.4
 
 - **uQ page:** Uninstall… opens a dialog that shows what goes (Everything, Keep Settings & Data, or Leftovers, with the files each removes), then a progress bar, then what was removed and what stayed. An open app is still never forced.

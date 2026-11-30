@@ -32,6 +32,11 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.8.5" date="2026-11-30">
+      <description>
+        <p>Settings are synced to disk before they replace the old file, so a crash or power cut cannot leave an empty one.</p>
+      </description>
+    </release>
     <release version="0.8.4" date="2026-11-22">
       <description>
         <p>uQ page: an uninstall dialog with a progress bar and a summary, uninstalling several apps in a queue, and a ring chart of the space you can free.</p>
