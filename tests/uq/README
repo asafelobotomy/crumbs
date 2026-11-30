@@ -2,10 +2,9 @@ Tests for the crumBS page in uQ Settings (uq/pages/crumbs/).
 
   logic.test.mjs     Node: logic.js, page.toml, packaging of the page (node --test 'tests/uq/*.test.mjs')
   tst_page.qml       QML: the page against a fake ctx (needs Qt 6; runs in CI)
-  stub/ FakeContext.qml tst_components.qml
-                     the page test kit of uQ v0.3.21 (templates/settings-page-tests/), the
-                     release CI's UQ_TAG names; FakeContext.qml adds `hold`/`held`.
-                     Refresh them when CI moves to a newer uQ.
+  stub/ FakeContext.qml tst_components.qml load-logic.mjs toml-lite.mjs
+                     uQ's kit uq-pagetest, unchanged, at the version pinned in uq/native.toml
+                     (scripts/check-uq-native.sh checks it; `--sync UQ_DIR` updates it).
   fixtures/          crumbs --json answers; see fixtures/README
 
 Run the QML tests offscreen:
