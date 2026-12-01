@@ -28,23 +28,7 @@ fn io_err(path: &Path, source: std::io::Error) -> CoreError {
 
 /// Decodes `%XX` escapes; a malformed escape is kept as written.
 fn percent_decode(s: &str) -> Vec<u8> {
-    let b = s.as_bytes();
-    let hex = |c: u8| char::from(c).to_digit(16);
-    let mut out = Vec::with_capacity(b.len());
-    let mut i = 0;
-    while i < b.len() {
-        if b[i] == b'%'
-            && let (Some(&h), Some(&l)) = (b.get(i + 1), b.get(i + 2))
-            && let (Some(h), Some(l)) = (hex(h), hex(l))
-        {
-            out.push((h * 16 + l) as u8);
-            i += 3;
-        } else {
-            out.push(b[i]);
-            i += 1;
-        }
-    }
-    out
+    crate::uq_fs::percent_decode(s.as_bytes())
 }
 
 /// The original path recorded in a `.trashinfo` (real path), read without

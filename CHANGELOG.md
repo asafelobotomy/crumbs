@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.6
+
+- **File writes and path decoding come from uQ's shared kit.** The settings write and the decoding of `file://` paths now use uQ's `uq-fs` kit (`crates/crumbs-core/src/uq_fs.rs`, pinned in `uq/native.toml`), the same code the other uQ apps use. Nothing changes in how crumbs looks or behaves.
+
 ## 0.8.5
 
 - **Settings are written safely:** `crumbs config` syncs the new `config.toml` to disk before it replaces the old one, so a crash or power cut leaves the old file or the new one, never an empty one.

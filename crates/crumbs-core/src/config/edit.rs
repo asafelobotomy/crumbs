@@ -161,29 +161,10 @@ fn list_of(table: &toml::Table, key: &str) -> Result<Vec<String>, CoreError> {
 
 /// Writes `text` to `path` through a temporary file beside it.
 fn write_atomic(path: &Path, text: &str) -> Result<(), CoreError> {
-    let io = |p: &Path| {
-        let p = p.to_path_buf();
-        move |source| CoreError::Io { path: p, source }
-    };
-    let dir = path.parent().unwrap_or(Path::new("/"));
-    std::fs::create_dir_all(dir).map_err(io(dir))?;
-    let tmp = dir.join(format!(".config.toml.{}.tmp", std::process::id()));
-    // Synced before the rename, so a crash or power cut leaves the old file or the new one,
-    // never an empty one.
-    let written = (|| {
-        use std::io::Write;
-        let mut file = std::fs::File::create(&tmp)?;
-        file.write_all(text.as_bytes())?;
-        file.sync_all()?;
-        drop(file);
-        std::fs::rename(&tmp, path)
-    })();
-    written.map_err(|e| {
-        let _ = std::fs::remove_file(&tmp);
-        io(path)(e)
-    })?;
-    let _ = std::fs::File::open(dir).and_then(|d| d.sync_all());
-    Ok(())
+    crate::uq_fs::write_atomic(path, text.as_bytes()).map_err(|source| CoreError::Io {
+        path: path.to_path_buf(),
+        source,
+    })
 }
 
 /// Applies `edit` to the config file and returns whether the file changed. Nothing is
