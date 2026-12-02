@@ -151,6 +151,7 @@ impl Server {
             let args = UninstallArgs {
                 apps: vec![p.app],
                 desktop_id: None,
+                file: None,
                 leftovers_only: p.leftovers_only,
                 keep_data: p.keep_data,
                 show_low: p.show_low,

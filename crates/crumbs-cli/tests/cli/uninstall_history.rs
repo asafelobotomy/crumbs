@@ -316,3 +316,52 @@ fn history_sanitises_label() {
     assert_clean(&out);
     assert_shows_replacement(&out);
 }
+
+#[test]
+fn uninstall_by_file_takes_the_appimage_or_launcher_it_is() {
+    let t = fixture(FLATPAK_OK);
+    let plan = |file: &str| {
+        let v = stdout_json(crumbs(&t).args([
+            "uninstall",
+            "--file",
+            file,
+            "--leftovers-only",
+            "--dry-run",
+            "--json",
+        ]));
+        v["data"]["plans"][0]["app_id"].clone()
+    };
+    // Dolphin passes the AppImage's own path, or a launcher in an applications folder.
+    assert_eq!(
+        plan("/home/user/Applications/Tool-1.0-x86_64.AppImage"),
+        "appimage:~/Applications/Tool-1.0-x86_64.AppImage"
+    );
+    assert_eq!(
+        plan("/usr/share/applications/firefox.desktop"),
+        "pacman:firefox"
+    );
+    for (file, said) in [
+        ("/home/user/nope.AppImage", "can't open"),
+        ("/usr/bin/firefox", "no installed app is"),
+        ("/home/user/firefox.desktop", "can't open"),
+    ] {
+        let (code, stdout, stderr) =
+            run_out(crumbs(&t).args(["uninstall", "--file", file, "--dry-run"]));
+        assert_eq!(code, 2, "{file}: {stdout}{stderr}");
+        assert!(stderr.contains(said), "{file}: {stderr}");
+    }
+    t.write("/home/user/Desktop/firefox.desktop", b"[Desktop Entry]\n");
+    let (code, _, stderr) = run_out(crumbs(&t).args([
+        "uninstall",
+        "--file",
+        "/home/user/Desktop/firefox.desktop",
+        "--dry-run",
+    ]));
+    assert_eq!(code, 2, "{stderr}");
+    assert!(stderr.contains("is not an installed launcher"), "{stderr}");
+    // --file names one app on its own.
+    crumbs(&t)
+        .args(["uninstall", "Tool", "--file", "/usr/bin/firefox"])
+        .assert()
+        .code(2);
+}

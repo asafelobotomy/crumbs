@@ -29,17 +29,26 @@ use super::build::{Built, Draft, Pick, Refusal, Stop, select_findings};
 use super::context::Context;
 use super::render::sanitise;
 
+mod by_file;
 mod keep;
+use by_file::resolve_file;
 use keep::*;
 #[derive(Args, Debug)]
 pub struct UninstallArgs {
     /// App ids, names, desktop ids or display names (exact matches only)
-    #[arg(required_unless_present = "desktop_id", conflicts_with = "desktop_id")]
+    #[arg(
+        required_unless_present_any = ["desktop_id", "file"],
+        conflicts_with_all = ["desktop_id", "file"]
+    )]
     pub apps: Vec<String>,
     /// The app that owns this launcher, by its desktop file id
     /// (`firefox.desktop`), as uQ's "Uninstall…" menu entry passes it
-    #[arg(long, value_name = "ID")]
+    #[arg(long, value_name = "ID", conflicts_with = "file")]
     pub desktop_id: Option<String>,
+    /// The app that is this file: an AppImage, or a launcher in an
+    /// `applications` folder, as Dolphin's "Uninstall with crumbs" passes it
+    #[arg(long, value_name = "PATH")]
+    pub file: Option<PathBuf>,
     /// Keep the app itself; remove only its leftovers
     #[arg(long)]
     pub leftovers_only: bool,
@@ -95,6 +104,9 @@ pub(crate) fn build(env: &Env, args: &UninstallArgs, pick: Pick<PathBuf>) -> Res
     let mut apps: Vec<&App> = Vec::new();
     if let Some(id) = &args.desktop_id {
         apps.push(resolve_desktop_id(&cx.inv, id)?);
+    }
+    if let Some(file) = &args.file {
+        apps.push(resolve_file(env, &cx.inv, file)?);
     }
     for query in &args.apps {
         let app = resolve(&cx.inv, query)?;

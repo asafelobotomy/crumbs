@@ -2,7 +2,7 @@
 # What the AUR packages install under /usr/share/uq equals the uq/ folder (its launcher action
 # and every file of the Settings page). This runs each PKGBUILD's package() in a scratch tree:
 # no makepkg or container needed, so CI can run it too. scripts/tests/aur.sh checks the same of
-# the built packages.
+# the built packages. Both also install the Dolphin entry (packaging/kio/).
 . "$(dirname "$0")/lib.sh"
 SCRATCH=$HOME/.cache/crumbs-test/uq-files
 rm -rf "$SCRATCH"
@@ -19,6 +19,8 @@ for pkg in crum-bs crum-bs-bin; do
     out=$SCRATCH/$pkg/pkg
     mkdir -p "$src/crumbs-$VERSION" "$out"
     cp -r LICENSE README.md uq "$src/crumbs-$VERSION/"
+    mkdir -p "$src/crumbs-$VERSION/packaging"
+    cp -r packaging/kio "$src/crumbs-$VERSION/packaging/"
     # What the build leaves for package(): the release binary, or the downloaded static one.
     mkdir -p "$src/crumbs-$VERSION/target/release"
     echo '#!/bin/sh' > "$src/crumbs-$VERSION/target/release/crumbs"
@@ -29,6 +31,7 @@ for pkg in crum-bs crum-bs-bin; do
     got=$(cd "$out" && find usr/share/uq -type f | sort)
     [ "$got" = "$(want)" ] || fail "$pkg installs under usr/share/uq: $(echo "$got" | tr '\n' ' '); want: $(want | tr '\n' ' ')"
     [ -f "$out/usr/bin/crumbs" ] || fail "$pkg: no /usr/bin/crumbs"
+    [ -f "$out/usr/share/kio/servicemenus/crumbs-uninstall.desktop" ] || fail "$pkg: no Dolphin entry"
     [ -f "$out/usr/share/licenses/$pkg/LICENSE" ] || fail "$pkg: no licence"
 done
 

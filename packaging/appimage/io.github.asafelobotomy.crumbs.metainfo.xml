@@ -32,6 +32,11 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.8.7" date="2026-12-02">
+      <description>
+        <p>Uninstall an AppImage or an app's launcher from Dolphin's right-click menu, and crumbs uninstall --file.</p>
+      </description>
+    </release>
     <release version="0.8.6" date="2026-12-01">
       <description>
         <p>File writes and path decoding now use the code shared by all uQ apps. No change in behaviour.</p>

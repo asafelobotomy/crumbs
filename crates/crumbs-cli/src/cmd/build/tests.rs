@@ -29,6 +29,7 @@ fn leftovers_only(app: &str) -> UninstallArgs {
     UninstallArgs {
         apps: vec![app.into()],
         desktop_id: None,
+        file: None,
         leftovers_only: true,
         keep_data: false,
         show_low: false,
