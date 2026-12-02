@@ -1,0 +1,17 @@
+# Dolphin (KIO) service menu: "Uninstall with crumbs…" on AppImages and on launchers in an
+# applications folder. Installed to /usr/share/kio/servicemenus/. It runs
+# `crumbs uninstall --file PATH` in a terminal (the one kdeglobals names; uQ sets it to the
+# terminal chosen in Settings › Default apps), which shows what would go and asks before
+# changing anything.
+[Desktop Entry]
+Type=Service
+MimeType=application/vnd.appimage;application/x-iso9660-appimage;application/x-desktop;
+X-KDE-Protocols=file
+X-KDE-MaxNumberOfUrls=1
+Terminal=true
+Actions=uninstall
+
+[Desktop Action uninstall]
+Name=Uninstall with crumbs…
+Icon=edit-delete
+Exec=crumbs uninstall --file %f

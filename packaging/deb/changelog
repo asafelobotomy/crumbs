@@ -1,3 +1,9 @@
+crumbs (0.8.7) unstable; urgency=medium
+
+  * Dolphin: "Uninstall with crumbs" on AppImages and launchers; uninstall --file.
+
+ -- asafelobotomy <213836723+asafelobotomy@users.noreply.github.com>  Wed, 02 Dec 2026 15:00:00 +0000
+
 crumbs (0.8.6) unstable; urgency=medium
 
   * File writes and path decoding use uQ's shared uq-fs kit.

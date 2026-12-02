@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.7
+
+- **Uninstall with crumbs, from Dolphin.** Right-click an AppImage, or a launcher in an `applications` folder, and pick *Uninstall with crumbs…*: a terminal opens with crumbs' usual preview and `Proceed?`. The packages install the entry to `/usr/share/kio/servicemenus/crumbs-uninstall.desktop` (`packaging/kio/`).
+- **`crumbs uninstall --file PATH`** takes the app that is that file: an AppImage crumbs lists (by its own file), an unmanaged app's program, or a launcher in an `applications` folder (by its desktop id, like `--desktop-id`). Anything else is refused with exit 2 before anything changes.
+
 ## 0.8.6
 
 - **File writes and path decoding come from uQ's shared kit.** The settings write and the decoding of `file://` paths now use uQ's `uq-fs` kit (`crates/crumbs-core/src/uq_fs.rs`, pinned in `uq/native.toml`), the same code the other uQ apps use. Nothing changes in how crumbs looks or behaves.
