@@ -141,12 +141,16 @@ impl App {
 
 /// Packages that make up the uQ desktop: its shell, the pinned Hyprland,
 /// and the apps it is built around. Removing one breaks the session or a
-/// part of it, so `uninstall` asks twice (see `--desktop`).
-pub const UQ_PACKAGES: [&str; 6] = [
+/// part of it, so `uninstall` asks twice (see `--desktop`). The `-bin`
+/// names are the prebuilt packages Bindle installs in their place.
+pub const UQ_PACKAGES: [&str; 9] = [
     "uq",
+    "uq-bin",
     "uq-hyprland-pin",
     "scdr",
+    "scdr-bin",
     "noti-fi",
+    "noti-fi-bin",
     "crum-bs",
     "crum-bs-bin",
 ];
