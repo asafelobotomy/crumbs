@@ -13,7 +13,7 @@ Lists installed apps across pacman, dpkg, rpm, Flatpak, Snap, AppImages and unma
 ## Layout
 - `crates/crumbs-core`: inventory (`sources/`), rules (`rules/`, `data/rules/apps.toml`), leftovers and orphans (`leftovers/`), bloat scanners (`bloat/`), planning (`plan/`, `removal/`), safety checks (`safety/`), execution (`executor/`), privilege batch (`privilege/`), history and restore.
 - `crates/crumbs-cli`: commands in `src/cmd/` (shared confirm-and-execute flow in `cmd/act/`), MCP server in `src/mcp/`, integration tests in `tests/cli.rs` and `tests/mcp.rs` with insta snapshots in `tests/snapshots/`.
-- `packaging/`: AppImage, AUR (`crum-bs`, `crum-bs-bin`), deb, rpm. `scripts/`: build and release.
+- `packaging/`: AUR (`crum-bs`, `crum-bs-bin`; the only install route), Dolphin service menu (`kio/`). `scripts/`: build and release.
 
 ## Conventions
 - Minimum Rust is `rust-version` in `Cargo.toml` (1.99); CI pins the same toolchain.

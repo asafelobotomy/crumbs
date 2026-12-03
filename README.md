@@ -2,19 +2,16 @@
 
 crumBS is a Linux command-line tool that lists the apps installed on your system across pacman, Flatpak, AppImage and unmanaged `.desktop` sources, finds the files they leave behind, finds space you can reclaim (caches, the trash, old temporary files, logs, superseded AppImages), and moves the items you pick to the trash. It is pre-alpha software.
 
-**Status:** M4c: `crumbs mcp` serves crumbs to AI agents, with the user's confirmation for every change. M4b: `uninstall` fully removes pacman and Flatpak apps (and AppImages), and now also unmanaged apps by path; `uninstall` and `orphans --system` find system leftovers in `/etc` and `/opt`. `scan` and `clean` handle system bloat with `--system`, on top of M3's reclaimable space in your own files and M2's leftovers, orphans, history and restore. Everything that needs administrator rights runs in one batch behind one prompt. M5: Debian/Ubuntu (dpkg, apt), Fedora (rpm, dnf) and Snap work like Arch, checked in containers by `scripts/distro-check.sh`. M6: releases ship as an AppImage, `.deb`, `.rpm`, AUR packages and a static binary (see "Install").
+**Status:** M4c: `crumbs mcp` serves crumbs to AI agents, with the user's confirmation for every change. M4b: `uninstall` fully removes pacman and Flatpak apps (and AppImages), and now also unmanaged apps by path; `uninstall` and `orphans --system` find system leftovers in `/etc` and `/opt`. `scan` and `clean` handle system bloat with `--system`, on top of M3's reclaimable space in your own files and M2's leftovers, orphans, history and restore. Everything that needs administrator rights runs in one batch behind one prompt. M5: Debian/Ubuntu (dpkg, apt), Fedora (rpm, dnf) and Snap work like Arch, checked in containers by `scripts/distro-check.sh`. Releases ship as AUR packages and a static binary (see "Install").
 
 ## Install
 
-Every release on [GitHub](https://github.com/asafelobotomy/crumbs/releases) has the same static x86_64 binary in several wrappings, and a `SHA256SUMS` file to check them with (`sha256sum -c SHA256SUMS --ignore-missing`). crumbs is a command-line tool: run it from a terminal.
+crumbs is packaged for Arch Linux on the AUR, the only supported install route. It is a command-line tool: run it from a terminal. Each [GitHub release](https://github.com/asafelobotomy/crumbs/releases) also has the static x86_64 binary the `-bin` package uses, the source tarball, and a signed `SHA256SUMS`.
 
-- **AppImage** (any distro): download `crumbs-<version>-x86_64.AppImage`, then `chmod +x` it and run it. It needs no `libfuse2`; where FUSE is not available at all (some containers), run it with `--appimage-extract-and-run` or `APPIMAGE_EXTRACT_AND_RUN=1`. Kept in `~/Applications`, `~/.local/bin` or `~/Downloads`, crumbs lists its own AppImage like any other, so `crumbs uninstall` can remove it. Once [appOFholding](https://github.com/asafelobotomy/appofholding) is in use (its database exists), `~/Applications` is its library: crumbs no longer lists, cleans old versions of or uninstalls the AppImages there, and leaves them to appOFholding.
-- **Debian and Ubuntu:** `sudo apt install ./crumbs_<version>_amd64.deb`.
-- **Fedora:** `sudo dnf install ./crumbs-<version>-1.x86_64.rpm`.
 - **Arch and Manjaro:** from the AUR, `yay -S crum-bs` builds from source and `yay -S crum-bs-bin` installs the release binary. (The AUR name `crumbs` belongs to an unrelated tool, which these conflict with.)
 - **Static binary:** `crumbs-<version>-x86_64-linux-musl` has no dependencies; put it on your `PATH` as `crumbs`.
 
-The packages install `/usr/bin/crumbs`, so crumbs lists itself as an app of your package manager (`dpkg:crumbs`, `rpm:crumbs`, `pacman:crum-bs` or `pacman:crum-bs-bin`) and can uninstall itself.
+The packages install `/usr/bin/crumbs`, so crumbs lists itself as an app of your package manager (`pacman:crum-bs` or `pacman:crum-bs-bin`) and can uninstall itself.
 
 ### From source
 
@@ -262,7 +259,7 @@ Exit codes: 0 ok, 1 error, 2 usage error or ambiguous app, 3 partial failure (in
 
 ## uQ desktop
 
-On the [uQ](https://github.com/asafelobotomy/uq) desktop, crumBS adds two things to uQ (`uq/`; the `crum-bs` and `crum-bs-bin` packages install them, the `.deb` and `.rpm` do not install the page because uQ runs on Arch only):
+On the [uQ](https://github.com/asafelobotomy/uq) desktop, crumBS adds two things to uQ (`uq/`; the `crum-bs` and `crum-bs-bin` packages install them):
 
 - **Uninstall…** in the right-click menu of every app in the launcher.
 - **Storage and cleanup** under Apps in uQ Settings, in five tabs like Settings' own pages. It shows the space you can free (your own files first, the system only when you ask), a ring chart of the space by kind, your apps by size with their icons and **Uninstall…** (a dialog that first shows everything it would remove, and can keep your settings and data or remove only the leftovers, then shows a progress bar and lists what was removed; tick several apps to uninstall them one after another), the leftovers of removed apps (yours, and folders in `/opt` that no package owns), your recent cleanups with a way to put one back, and crumBS's own settings. It only runs the `crumbs` commands above with `--json`, so it does exactly what they do: trash-backed categories go to the trash and can be put back, the permanent ones say so first, system cleanups ask for your password, and every change asks before it starts.
@@ -383,14 +380,12 @@ Once, before the first signed release: create a minisign key without a password 
 1. Set the version in `Cargo.toml` (`[workspace.package]`) and add a `## <version>` section to `CHANGELOG.md`, then commit.
 2. Run `scripts/release.sh <version>` on a clean tree. It builds into `dist/`:
    - the static binary;
-   - the AppImage;
-   - the `.deb` and `.rpm`;
    - the source tarball `crumbs-<version>.tar.gz` (what the AUR `crum-bs` package builds from);
    - `LICENSE`, `SHA256SUMS` and `RELEASE_NOTES.md`;
    - `dist/aur/{crum-bs,crum-bs-bin}` with real checksums.
 
-   It needs `appimagetool` (or `APPIMAGETOOL`; CI pins version 1.9.1 by checksum, and the AppImage runtime through `APPIMAGE_RUNTIME`), `rpmbuild`, `rustup`, `python3` and `git`. It installs the pinned `cargo-deb` into `~/.cache/crumbs-tools` when it is missing. It refuses to run unless the version in `Cargo.toml`, the AUR `PKGBUILD`s and `.SRCINFO`s and the AppStream metainfo all match.
-3. Check the artifacts with `scripts/test-packaging.sh`, which needs podman. It runs each artifact in containers: the binary on four distros, the AppImage without FUSE, install and removal of the `.deb` and `.rpm`, and an AUR build.
+   It needs `rustup`, `python3` and `git`. It refuses to run unless the version in `Cargo.toml` and the AUR `PKGBUILD`s and `.SRCINFO`s all match.
+3. Check the artifacts with `scripts/test-packaging.sh`, which needs podman. It runs each artifact in containers: the binary on four distros and an AUR build.
 4. Tag and push: `git tag v<version> && git push origin v<version>`. `.github/workflows/release.yml` then runs `scripts/release.sh`, signs `SHA256SUMS` into `SHA256SUMS.minisig`, and creates the GitHub release with every artifact.
 5. Publish to the AUR: download the workflow's `aur` artifact, or use your local `dist/aur/`, and push each folder to its AUR repository (`ssh://aur@aur.archlinux.org/crum-bs.git`, `.../crum-bs-bin.git`). Their checksums are of the files the release uploads.
 

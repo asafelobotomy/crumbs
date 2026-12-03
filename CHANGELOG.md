@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.8
+
+- **The AUR is the only install route.** Releases no longer build an AppImage, `.deb` or `.rpm`; they ship the static binary and the source tarball the AUR packages `crum-bs-bin` and `crum-bs` use. crumbs itself still finds and removes apps on Debian, Ubuntu and Fedora as before.
+
 ## 0.8.7
 
 - **Uninstall with crumbs, from Dolphin.** Right-click an AppImage, or a launcher in an `applications` folder, and pick *Uninstall with crumbs…*: a terminal opens with crumbs' usual preview and `Proceed?`. The packages install the entry to `/usr/share/kio/servicemenus/crumbs-uninstall.desktop` (`packaging/kio/`).
