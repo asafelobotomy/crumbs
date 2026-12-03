@@ -1,8 +1,7 @@
 # crumBS in uQ
 
 What this folder adds to the [uQ](https://github.com/asafelobotomy/uq) desktop. Nothing reads
-these files unless uQ is installed; the `crum-bs` and `crum-bs-bin` packages install them unconditionally. (The
-`.deb` and `.rpm` install the launcher action only: uQ runs on Arch, so the Settings page would be inert there.)
+these files unless uQ is installed; the `crum-bs` and `crum-bs-bin` packages install them unconditionally.
 
 | File | Installed to | What it does |
 |---|---|---|

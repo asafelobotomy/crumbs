@@ -25,8 +25,7 @@ st=0; err=$("$CLONE/scripts/release.sh" 2>&1) || st=$?
 [ "$st" -eq 2 ] || fail "no version: exit $st"
 
 check release_refuses_stale_packaging_versions
-for f in packaging/aur/crum-bs/PKGBUILD packaging/aur/crum-bs-bin/.SRCINFO \
-    packaging/appimage/io.github.asafelobotomy.crumbs.metainfo.xml; do
+for f in packaging/aur/crum-bs/PKGBUILD packaging/aur/crum-bs-bin/.SRCINFO; do
     git -C "$CLONE" checkout -q -- .
     sed -i "s/$VERSION/0.0.9/" "$CLONE/$f"
     git -C "$CLONE" -c user.name=test -c user.email=test@invalid commit -qam "test: stale $f"
@@ -45,13 +44,12 @@ rm -f "$SPACED"
 ln -s "$PWD" "$SPACED"
 "$SPACED/scripts/release.sh" "$VERSION" --allow-dirty >/dev/null 2>"$HOME/.cache/crumbs-test/release.log" ||
     fail "release.sh failed: $(tail -3 "$HOME/.cache/crumbs-test/release.log" | tr '\n' ' ')"
-for f in "crumbs-$VERSION-x86_64-linux-musl" "crumbs-$VERSION-x86_64.AppImage" \
-    "crumbs_${VERSION}_amd64.deb" "crumbs-$VERSION-1.x86_64.rpm" "crumbs-$VERSION.tar.gz" LICENSE SHA256SUMS RELEASE_NOTES.md \
+for f in "crumbs-$VERSION-x86_64-linux-musl" "crumbs-$VERSION.tar.gz" LICENSE SHA256SUMS RELEASE_NOTES.md \
     aur/crum-bs/PKGBUILD aur/crum-bs/.SRCINFO aur/crum-bs-bin/PKGBUILD aur/crum-bs-bin/.SRCINFO; do
     [ -f "dist/$f" ] || fail "missing dist/$f"
 done
 (cd dist && sha256sum --quiet -c SHA256SUMS) || fail "sha256sum -c failed"
-[ "$(wc -l < dist/SHA256SUMS)" -eq 6 ] || fail "SHA256SUMS should list 6 files: $(cat dist/SHA256SUMS)"
+[ "$(wc -l < dist/SHA256SUMS)" -eq 3 ] || fail "SHA256SUMS should list 3 files: $(cat dist/SHA256SUMS)"
 grep -q "^## $VERSION\$" dist/RELEASE_NOTES.md && fail "RELEASE_NOTES.md repeats the heading"
 [ -s dist/RELEASE_NOTES.md ] || fail "RELEASE_NOTES.md is empty"
 for pkg in crum-bs crum-bs-bin; do
