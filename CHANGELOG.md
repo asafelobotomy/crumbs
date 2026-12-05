@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.9
+
+- **`crumbs` finds Telegram by its desktop id.** Telegram's id is `org.telegram.desktop` (file `org.telegram.desktop.desktop`); a query that already ended in `.desktop` was only compared as a file name, so `crumbs uninstall org.telegram.desktop` found nothing. The query is now compared with `.desktop` added too.
+
 ## 0.8.8
 
 - **The AUR is the only install route.** Releases no longer build an AppImage, `.deb` or `.rpm`; they ship the static binary and the source tarball the AUR packages `crum-bs-bin` and `crum-bs` use. crumbs itself still finds and removes apps on Debian, Ubuntu and Fedora as before.

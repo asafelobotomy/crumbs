@@ -254,6 +254,21 @@ fn find_app_exact_skips_normalized() {
 }
 
 #[test]
+fn find_app_takes_an_id_that_ends_in_desktop() {
+    // Telegram's desktop id is org.telegram.desktop; its file is org.telegram.desktop.desktop.
+    let mut tg = app(SourceKind::Pacman, "telegram-desktop", "Telegram");
+    tg.desktop_ids = vec!["org.telegram.desktop.desktop".into()];
+    let inv = inv(vec![tg]);
+    for q in ["org.telegram.desktop", "org.telegram.desktop.desktop"] {
+        assert_eq!(
+            found(find_app_exact(&inv, q)).id,
+            "pacman:telegram-desktop",
+            "{q}"
+        );
+    }
+}
+
+#[test]
 fn find_by_desktop_id_matches_only_launchers() {
     let mut ff = app(SourceKind::Pacman, "firefox", "Firefox Web Browser");
     ff.desktop_ids = vec!["firefox.desktop".into()];
