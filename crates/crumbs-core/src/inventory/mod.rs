@@ -265,11 +265,9 @@ pub fn find_app_by_desktop_id<'a>(inv: &'a Inventory, id: &str) -> Resolved<'a> 
 }
 
 fn resolve<'a>(inv: &'a Inventory, query: &str, loose: bool) -> Resolved<'a> {
-    let with_ext = if query.ends_with(".desktop") {
-        query.to_string()
-    } else {
-        format!("{query}.desktop")
-    };
+    // Always the query with ".desktop" added: Telegram's desktop id is org.telegram.desktop, so a
+    // query already ending in ".desktop" may still be an id (its file is checked as written too).
+    let with_ext = format!("{query}.desktop");
     let lower = query.to_lowercase();
     let norm = normalize_name(query);
 
