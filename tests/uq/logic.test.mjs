@@ -34,8 +34,8 @@ test("fixture scan: user categories, plain labels, skipped and unavailable apart
   assert.equal(by.cache.items, 2);
   assert.equal(by.cache.sizeText, "1.5 GB");
   assert.equal(by.cache.itemsText, "2 items");
-  assert.equal(by.cache.command, "clean");
-  assert.equal(by.cache.how, "Goes to the trash");
+  assert.equal(by.cache.command, "clean-for-good");
+  assert.equal(by.cache.how, "Deleted for good");
   assert.equal(by.thumbnails.itemsText, "1 item");
   assert.equal(by.temp.command, "clean-for-good");
   assert.equal(by.temp.how, "Deleted for good");
@@ -398,11 +398,13 @@ test("rejects_hostile_args", () => {
   assert.notEqual(L.argProblem("nope", "x", "y"), "");
   assert.notEqual(L.argProblem("clean", "other", "cache"), "");
   assert.notEqual(L.argsProblem("clean", []), "");
-  assert.notEqual(L.argsProblem("clean", ["cache", "logs"]), "");
-  assert.equal(L.argsProblem("clean", ["cache"]), "");
+  assert.notEqual(L.argsProblem("clean", ["logs", "logs"]), "");
+  assert.equal(L.argsProblem("clean", ["logs"]), "");
+  assert.equal(L.argsProblem("clean-for-good", ["cache"]), "");
   // a category can't be cleaned under the wrong question
   assert.notEqual(L.argsProblem("clean", ["trash"]), "");
-  assert.notEqual(L.argsProblem("clean-for-good", ["cache"]), "");
+  assert.notEqual(L.argsProblem("clean", ["cache"]), "", "caches are deleted for good, never asked as trash");
+  assert.notEqual(L.argsProblem("clean-for-good", ["logs"]), "");
   assert.notEqual(L.argsProblem("clean-system", ["cache"]), "");
 });
 

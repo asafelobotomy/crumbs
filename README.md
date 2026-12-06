@@ -1,6 +1,6 @@
 # crumBS
 
-crumBS is a Linux command-line tool that lists the apps installed on your system across pacman, Flatpak, AppImage and unmanaged `.desktop` sources, finds the files they leave behind, finds space you can reclaim (caches, the trash, old temporary files, logs, superseded AppImages), and moves the items you pick to the trash. It is pre-alpha software.
+crumBS is a Linux command-line tool that lists the apps installed on your system across pacman, Flatpak, AppImage and unmanaged `.desktop` sources, finds the files they leave behind, finds space you can reclaim (caches, the trash, old temporary files, logs, superseded AppImages), deletes caches for good and moves the other items you pick to the trash. It is pre-alpha software.
 
 **Status:** M4c: `crumbs mcp` serves crumbs to AI agents, with the user's confirmation for every change. M4b: `uninstall` fully removes pacman and Flatpak apps (and AppImages), and now also unmanaged apps by path; `uninstall` and `orphans --system` find system leftovers in `/etc` and `/opt`. `scan` and `clean` handle system bloat with `--system`, on top of M3's reclaimable space in your own files and M2's leftovers, orphans, history and restore. Everything that needs administrator rights runs in one batch behind one prompt. M5: Debian/Ubuntu (dpkg, apt), Fedora (rpm, dnf) and Snap work like Arch, checked in containers by `scripts/distro-check.sh`. Releases ship as AUR packages and a static binary (see "Install").
 
@@ -212,17 +212,18 @@ A removed package is recorded in `history`, but crumbs cannot restore packages; 
 Sizes are what the files take on disk, as `du` counts them. On btrfs with compression (the `compress` or `compress-force` mount option, or files marked with `chattr +c`), btrfs reports files at their uncompressed size, and only root can read how much space they really take. So there `scan` marks those sizes `≤` and ends with `note: ≤ marks sizes counted before btrfs compression: the space freed can be smaller`, and the previews of `clean`, `uninstall` and `orphans --clean` say `sizes are counted before btrfs compression: the space freed can be smaller`. A Rust `target` folder often takes a third of its listed size. Running as root, crumbs reads the real size from the filesystem instead, as `compsize` does.
 
 
-`clean` moves items to the freedesktop trash, the same as `uninstall`. A file in the trash still takes disk space until the trash is emptied, so `clean` says `moved 56.0 KiB to the trash`, not `freed`; `crumbs clean trash` empties the trash, and `--permanent` deletes everything straight away. The two exceptions are always permanent deletes, and the preview says so: `temp` (files in `/tmp`) and `trash` (emptying the trash). `flatpak-unused` runs `flatpak uninstall --user --unused`; Flatpak decides what goes. When the disk is over 90% full, the preview says so instead of the usual trash note (`the disk is 97% full (9.4 GiB free): moving to the trash frees nothing until the trash is emptied; use --permanent to free the space now`).
+Caches (`cache`, `thumbnails`, `browser-cache`, `dev-cache`, `app-cache`) are deleted for good: they rebuild themselves, and in the trash they would still take the same disk space. `temp` (files in `/tmp`) and `trash` (emptying the trash) are always permanent deletes too, and the preview says so. Everything else `clean` moves to the freedesktop trash, the same as `uninstall`. A file in the trash still takes disk space until the trash is emptied, so `clean` says `moved 56.0 KiB to the trash`, not `freed`; `crumbs clean trash` empties the trash, and `--permanent` deletes everything straight away. `flatpak-unused` runs `flatpak uninstall --user --unused`; Flatpak decides what goes. When the disk is over 90% full, the preview says so instead of the usual trash note (`the disk is 97% full (9.4 GiB free): moving to the trash frees nothing until the trash is emptied; use --permanent to free the space now`).
 
 What a cleanup command frees is measured: crumbs sizes the folders it works on before and after it runs (the package cache for `paccache`, `pacman -Sc`, `apt-get clean` and `dnf clean`, the journal for `journalctl --vacuum-size`, `/tmp` and `/var/tmp` for `systemd-tmpfiles`, the Flatpak installation for `flatpak uninstall --unused`), shows it on the step (`✓ ran paccache -rk2 (freed 120.4 MiB)`) and counts it in `freed`. Parts crumbs cannot read (root-only folders in the package cache, other users' folders in `/tmp`) are left out of both measurements, so the figure is at most what was freed; when the two measurements cannot be compared (a folder appeared or vanished, or its unreadable parts changed), the step is not measured and the summary says `plus space freed by <program>`. That cannot be undone, and neither can a permanent delete; the closing `undo with: crumbs restore ...` line appears only when something restorable was trashed.
 
 Example (a throwaway test tree):
 
 ```
-$ crumbs clean cache trash temp --dry-run
+$ crumbs clean logs cache trash temp --dry-run
 Clean
 ACTION  SIZE     PATH                                         REASON
-trash   4.0 KiB  ~/.cache/foo                                 foo
+trash   4.0 KiB  ~/.local/state/app/old.log                   ~/.local/state/app/old.log
+delete  4.0 KiB  ~/.cache/foo                                 foo
 delete  8.0 KiB  ~/.local/share/Trash/files/old.txt           ~/docs/old.txt
 delete  0 B      ~/.local/share/Trash/info/old.txt.trashinfo  ~/docs/old.txt
 delete  8.0 KiB  /tmp/build-output.bin                        deleted permanently (temporary file)
@@ -231,7 +232,7 @@ note: permanently delete (temporary files)
 note: permanently delete (emptying the trash)
 
 will move 1 item (4.0 KiB) to the trash
-will permanently delete 3 items (16.0 KiB)
+will permanently delete 4 items (20.0 KiB)
 ```
 
 ### Configuration

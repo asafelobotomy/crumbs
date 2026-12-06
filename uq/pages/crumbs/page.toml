@@ -146,7 +146,7 @@ id = "clean"
 argv = ["/usr/bin/crumbs", "clean", "--yes", "--json"]
 output = "json"
 timeout_ms = 600000
-args = [{ name = "category", pattern = '^(cache|thumbnails|browser-cache|dev-cache|appimage-old|logs|app-cache|build-output)$' }]
+args = [{ name = "category", pattern = '^(appimage-old|logs|build-output)$' }]
 confirm = "Clean up %s? Items go to the trash, and crumBS can put them back."
 
 [[command]]
@@ -154,7 +154,7 @@ id = "clean-for-good"
 argv = ["/usr/bin/crumbs", "clean", "--yes", "--json"]
 output = "json"
 timeout_ms = 600000
-args = [{ name = "category", pattern = '^(trash|temp|aur-build|containers|flatpak-unused)$' }]
+args = [{ name = "category", pattern = '^(cache|thumbnails|browser-cache|dev-cache|app-cache|trash|temp|aur-build|containers|flatpak-unused)$' }]
 confirm = "Clean up %s? This deletes them for good."
 
 [[command]]

@@ -235,6 +235,12 @@ fn scan_fixture(flatpak_script: &str) -> FixtureTree {
     t
 }
 
+/// An old log file under the state dir (`logs`, which still goes to the
+/// trash): old once the test clock is shifted, as `run_clean` does.
+fn old_log(t: &FixtureTree) {
+    t.write("/home/user/.local/state/app/old.log", &[1u8; 4000]);
+}
+
 /// Every file and symlink under the tree with its bytes.
 fn tree_state(t: &FixtureTree) -> std::collections::BTreeMap<String, Vec<u8>> {
     fn walk(dir: &std::path::Path, root: &std::path::Path, out: &mut Vec<(String, Vec<u8>)>) {

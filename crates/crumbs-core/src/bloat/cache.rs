@@ -26,8 +26,9 @@ const OTHER_CATEGORIES: [&str; 8] = [
     "microsoft-edge",
 ];
 
-/// A home-scoped trash item for `path` (in-system), or `None` when the path
-/// is not an allowed target or cannot be fingerprinted.
+/// A home-scoped item for `path` (in-system): deleted for good for a cache
+/// category ([`Category::deletes_for_good`]), otherwise trashed. `None` when
+/// the path is not an allowed target or cannot be fingerprinted.
 pub(super) fn new_item(
     cx: &ScanContext,
     category: Category,
@@ -48,7 +49,11 @@ pub(super) fn new_item(
         rebuildable,
         preselected: true,
         note: None,
-        action: ItemAction::Trash,
+        action: if category.deletes_for_good() {
+            ItemAction::Delete
+        } else {
+            ItemAction::Trash
+        },
         scope: Scope::Home,
         fingerprint: Some(fp),
         extra_paths: Vec::new(),

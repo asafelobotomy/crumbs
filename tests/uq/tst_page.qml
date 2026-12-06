@@ -37,12 +37,12 @@ StorageHarness {
             rowButton("Browser caches", "Clean up").clicked();
             tryVerify(root.shows("Freed 1.2 GB"));
             tryVerify(root.idle);
-            compare(root.runs("clean"), [["run", "clean", ["browser-cache"]]]);
+            compare(root.runs("clean-for-good"), [["run", "clean-for-good", ["browser-cache"]]], "caches are deleted for good");
 
             tryVerify(root.shows("Trash"));
             rowButton("Trash", "Clean up").clicked();
             tryVerify(root.idle);
-            compare(root.runs("clean-for-good"), [["run", "clean-for-good", ["trash"]]]);
+            compare(root.runs("clean-for-good"), [["run", "clean-for-good", ["browser-cache"]], ["run", "clean-for-good", ["trash"]]]);
 
             root.findButton(root.loader.item, "Check system space").clicked();
             tryVerify(root.shows("System logs"));
@@ -87,7 +87,7 @@ StorageHarness {
             root.fake.confirms = false;
             const button = rowButton("App caches", "Clean up");
             button.clicked();
-            tryVerify(() => root.runs("clean").length === 1);
+            tryVerify(() => root.runs("clean-for-good").length === 1);
             tryVerify(root.idle);
             wait(50);
             const texts = root.all(root.loader.item, []).filter(i => typeof i.text === "string" && !root.isButton(i)).map(i => i.text);
@@ -98,7 +98,7 @@ StorageHarness {
 
         function test_failed_write_shows_why() {
             const c = root.defaults();
-            c["clean"] = { code: 1, error: "exit 1: refusing", output: { schema_version: 1, command: "clean", data: { plans: [], report: null }, errors: [{ source: "cli", message: "refusing: some sources failed" }] } };
+            c["clean-for-good"] = { code: 1, error: "exit 1: refusing", output: { schema_version: 1, command: "clean", data: { plans: [], report: null }, errors: [{ source: "cli", message: "refusing: some sources failed" }] } };
             root.fake.commands = c;
             tryVerify(root.shows("App caches"));
             rowButton("App caches", "Clean up").clicked();
@@ -133,9 +133,9 @@ StorageHarness {
 
         function test_one_write_at_a_time() {
             tryVerify(root.shows("App caches"));
-            root.fake.hold = ["clean"];
+            root.fake.hold = ["clean-for-good"];
             rowButton("App caches", "Clean up").clicked();
-            verify(root.fake.held.clean !== undefined, "the cleanup is running");
+            verify(root.fake.held["clean-for-good"] !== undefined, "the cleanup is running");
             verify(root.findLabel(root.loader.item, "Working…") !== null);
             const buttons = root.findButtons(root.loader.item, "Clean up");
             verify(buttons.length > 1);
@@ -143,8 +143,8 @@ StorageHarness {
                 compare(b.enabled, false);
             // a second click, if it got through, must not start a second write
             rowButton("Thumbnails", "Clean up").clicked();
-            compare(root.runs("clean").length, 1);
-            root.fake.held.clean(root.answer("clean-ok"));
+            compare(root.runs("clean-for-good").length, 1);
+            root.fake.held["clean-for-good"](root.answer("clean-ok"));
             tryVerify(root.idle);
             tryVerify(root.shows("Freed 1.2 GB"));
             verify(rowButton("Thumbnails", "Clean up").enabled);
@@ -154,13 +154,13 @@ StorageHarness {
             tryVerify(root.shows("App caches"));
             tryVerify(root.idle);
             const before = root.runs("scan").length;
-            root.fake.hold = ["scan", "clean"];
+            root.fake.hold = ["scan", "clean-for-good"];
             rowButton("App caches", "Clean up").clicked();
-            verify(root.fake.held.clean !== undefined, "the cleanup is running");
+            verify(root.fake.held["clean-for-good"] !== undefined, "the cleanup is running");
             root.findButton(root.loader.item, "Refresh").clicked();
             verify(root.fake.held.scan !== undefined, "a scan started before the cleanup ended");
             const early = root.fake.held.scan;
-            root.fake.held.clean(root.answer("clean-ok"));
+            root.fake.held["clean-for-good"](root.answer("clean-ok"));
             // the re-read after the cleanup waits for the scan in flight, then scans once more
             wait(50);
             compare(root.runs("scan").length, before + 1);

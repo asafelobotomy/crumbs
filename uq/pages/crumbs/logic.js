@@ -3,8 +3,9 @@
 // (tests/uq/logic.test.mjs). Everything crumbs prints is untrusted: it is read defensively, a
 // wrong type becomes an empty or "couldn't read" result, lists are capped and strings are cut.
 
-var USER_TRASH = ["cache", "thumbnails", "browser-cache", "dev-cache", "appimage-old", "logs", "app-cache", "build-output"];
-var USER_FOR_GOOD = ["trash", "temp", "aur-build", "containers", "flatpak-unused"];
+// Caches rebuild themselves, so cleaning them deletes for good: the trash would free nothing.
+var USER_TRASH = ["appimage-old", "logs", "build-output"];
+var USER_FOR_GOOD = ["cache", "thumbnails", "browser-cache", "dev-cache", "app-cache", "trash", "temp", "aur-build", "containers", "flatpak-unused"];
 var SYSTEM = ["pkg-cache", "orphan-pkgs", "journal", "coredumps", "system-temp", "flatpak-unused-system", "snapshots"];
 /// System categories that a plain system cleanup skips: they run only when named.
 var OPT_IN_SYSTEM = ["orphan-pkgs", "flatpak-unused-system", "snapshots"];

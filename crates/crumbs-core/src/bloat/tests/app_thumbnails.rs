@@ -31,7 +31,7 @@ fn app_cache_lists_electron_app_caches() {
     assert_eq!(i.category, Category::AppCache);
     for i in &items {
         assert_eq!(i.scope, Scope::Home);
-        assert_eq!(i.action, ItemAction::Trash);
+        assert_eq!(i.action, ItemAction::Delete);
         let env = t.env();
         verify(
             &env,

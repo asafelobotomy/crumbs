@@ -291,7 +291,10 @@ fn clean_user_and_system_categories_in_one_run() {
     );
     assert_eq!(recorded(&t, "/paccache-args").as_deref(), Some("-rk2\n"));
     assert!(!real(&t, "/home/user/.cache/foo").exists());
-    assert!(!trash_files(&t).is_empty(), "the cache went to the trash");
+    assert!(
+        trash_files(&t).is_empty(),
+        "the cache was deleted, not trashed"
+    );
     // Unnamed system categories did not run.
     assert!(recorded(&t, "/journal-args").is_none());
     assert!(real(&t, CORE).exists());
