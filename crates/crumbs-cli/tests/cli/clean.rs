@@ -36,7 +36,8 @@ fn clean_flatpak_runs_command() {
         "{stdout}"
     );
     // With something trashed too, the command's share is mentioned.
-    let (code, stdout, _) = run_clean(&t, &["flatpak-unused", "cache", "--yes"]);
+    old_log(&t);
+    let (code, stdout, _) = run_clean(&t, &["flatpak-unused", "logs", "--yes"]);
     assert_eq!(code, 0, "{stdout}");
     let last = stdout.lines().last().unwrap();
     assert!(
@@ -149,9 +150,10 @@ fn clean_scanner_error_refuses_without_force() {
 #[test]
 fn clean_restore_round_trip() {
     let t = scan_fixture(FLATPAK_OK);
-    let (code, stdout, _) = run_clean(&t, &["cache", "--yes"]);
+    old_log(&t);
+    let (code, stdout, _) = run_clean(&t, &["logs", "--yes"]);
     assert_eq!(code, 0, "{stdout}");
-    assert!(!real(&t, "/home/user/.cache/foo").exists());
+    assert!(!real(&t, "/home/user/.local/state/app/old.log").exists());
     let batch = history_json(&t)["data"]["batches"][0]["batch"]
         .as_str()
         .unwrap()
@@ -159,12 +161,15 @@ fn clean_restore_round_trip() {
     let out = crumbs(&t).args(["restore", &batch]).output().unwrap();
     let stdout = String::from_utf8(out.stdout).unwrap();
     assert_eq!(out.status.code(), Some(0), "{stdout}");
-    assert!(stdout.contains("✓ restored ~/.cache/foo"), "{stdout}");
-    assert_eq!(
-        std::fs::read(real(&t, "/home/user/.cache/foo/blob")).unwrap(),
-        vec![1u8; 3000]
+    assert!(
+        stdout.contains("✓ restored ~/.local/state/app/old.log"),
+        "{stdout}"
     );
-    assert!(trash_files(&t).iter().all(|n| n != "foo"));
+    assert_eq!(
+        std::fs::read(real(&t, "/home/user/.local/state/app/old.log")).unwrap(),
+        vec![1u8; 4000]
+    );
+    assert!(trash_files(&t).iter().all(|n| n != "old.log"));
 }
 
 #[test]

@@ -109,6 +109,19 @@ impl Category {
         }
     }
 
+    /// Whether the category is a cache that rebuilds itself: cleaning it
+    /// deletes for good, since moving it to the trash would free nothing.
+    pub fn deletes_for_good(self) -> bool {
+        matches!(
+            self,
+            Category::Cache
+                | Category::Thumbnails
+                | Category::BrowserCache
+                | Category::DevCache
+                | Category::AppCache
+        )
+    }
+
     /// Whether the category needs administrator rights to clean.
     pub fn system(self) -> bool {
         matches!(

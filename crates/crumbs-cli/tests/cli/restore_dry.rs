@@ -157,7 +157,8 @@ fn restore_mixed_clean_batch_skips_deletes() {
     }
     let t = scan_fixture(FLATPAK_OK);
     old_temp(&t, "old-build.log");
-    let (code, stdout, stderr) = run_clean(&t, &["cache", "temp", "--yes"]);
+    old_log(&t);
+    let (code, stdout, stderr) = run_clean(&t, &["logs", "temp", "--yes"]);
     assert_eq!(code, 0, "{stdout}{stderr}");
     assert!(!real(&t, "/tmp/old-build.log").exists());
     let h = history_json(&t);
@@ -176,9 +177,12 @@ fn restore_mixed_clean_batch_skips_deletes() {
     let out = crumbs(&t).args(["restore", &batch]).output().unwrap();
     let stdout = String::from_utf8(out.stdout).unwrap();
     assert_eq!(out.status.code(), Some(0), "{stdout}");
-    assert!(stdout.contains("✓ restored ~/.cache/foo"), "{stdout}");
+    assert!(
+        stdout.contains("✓ restored ~/.local/state/app/old.log"),
+        "{stdout}"
+    );
     assert!(!stdout.contains("old-build.log"), "{stdout}");
-    assert!(real(&t, "/home/user/.cache/foo/blob").exists());
+    assert!(real(&t, "/home/user/.local/state/app/old.log").exists());
     // Named by its id, a delete still says why it cannot come back.
     let out = crumbs(&t).args(["restore", &delete_id]).output().unwrap();
     let stdout = String::from_utf8(out.stdout).unwrap();

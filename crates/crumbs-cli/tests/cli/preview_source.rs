@@ -263,7 +263,7 @@ fn scan_json_shape() {
     assert!(cache["error"].is_null());
     assert!(cache["total"].as_u64().unwrap() > 0);
     let item = &cache["items"][0];
-    assert!(item["path"].is_string() && item["action"] == "trash");
+    assert!(item["path"].is_string() && item["action"] == "delete");
     assert!(item.get("fingerprint").is_none());
     let dev = &cats[5];
     assert_eq!(dev["skipped"], true);

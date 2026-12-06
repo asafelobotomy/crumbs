@@ -190,10 +190,11 @@ fn clean_exclude_must_be_absolute() {
 #[test]
 fn clean_preview_warns_when_the_disk_is_nearly_full() {
     let t = scan_fixture(FLATPAK_OK);
+    old_log(&t);
     let out = crumbs(&t)
         .env("CRUMBS_TEST_CLOCK_SHIFT_DAYS", CLOCK_SHIFT_DAYS.to_string())
         .env("CRUMBS_TEST_FS_SPACE", "1048576/104857600")
-        .args(["clean", "cache", "--dry-run"])
+        .args(["clean", "logs", "--dry-run"])
         .output()
         .unwrap();
     let stdout = String::from_utf8(out.stdout).unwrap();
@@ -205,39 +206,35 @@ fn clean_preview_warns_when_the_disk_is_nearly_full() {
 }
 
 #[test]
-fn clean_cache_trashes_and_logs() {
+fn clean_cache_deletes_for_good_and_logs() {
+    // Caches rebuild themselves: moving them to the trash would free nothing.
     let t = scan_fixture(FLATPAK_OK);
     let (code, stdout, stderr) = run_clean(&t, &["cache", "--yes"]);
     assert_eq!(code, 0, "{stdout}{stderr}");
     assert!(!real(&t, "/home/user/.cache/foo").exists());
-    assert!(trash_files(&t).contains(&"foo".to_string()));
+    assert!(
+        !trash_files(&t).contains(&"foo".to_string()),
+        "deleted, not trashed"
+    );
     // Only the named category.
     assert!(real(&t, "/home/user/.cache/thumbnails/a.png").exists());
     assert!(real(&t, "/home/user/.local/share/Trash/files/old.txt").exists());
     assert!(
         stdout.contains(&format!(
-            "will move 1 item ({}) to the trash",
+            "will permanently delete 1 item ({})",
             size_text(4 * 1024 + dir_block(&t))
         )),
         "{stdout}"
     );
-    assert!(
-        stdout.contains("note: space is freed when the trash is emptied (or use --permanent)"),
-        "{stdout}"
-    );
-    assert!(stdout.contains("✓ trashed ~/.cache/foo"), "{stdout}");
+    assert!(!stdout.contains("to the trash"), "{stdout}");
+    assert!(stdout.contains("✓ deleted ~/.cache/foo"), "{stdout}");
     let h = history_json(&t);
     let batches = h["data"]["batches"].as_array().unwrap();
     assert_eq!(batches.len(), 1, "{h}");
     assert_eq!(batches[0]["items"], 1);
-    let batch = batches[0]["batch"].as_str().unwrap();
     let last = stdout.lines().last().unwrap();
     assert!(
-        last.starts_with("moved ")
-            && last.ends_with(&format!(
-                " to the trash · undo with: crumbs restore {batch}"
-            ))
-            && !last.contains("freed"),
+        last.starts_with("freed ") && !last.contains("undo with"),
         "{stdout}"
     );
 }

@@ -54,7 +54,13 @@ fn check_common(t: &FixtureTree, cfg: &Config, items: &[BloatItem]) {
     for i in items {
         let p = i.path.as_ref().unwrap();
         assert_eq!(i.scope, Scope::Home);
-        assert_eq!(i.action, ItemAction::Trash);
+        // Caches are deleted for good; the rest goes to the trash.
+        let want = if i.category.deletes_for_good() {
+            ItemAction::Delete
+        } else {
+            ItemAction::Trash
+        };
+        assert_eq!(i.action, want);
         assert_eq!(i.size, None);
         assert!(is_allowed_target(&env, cfg, Scope::Home, p));
         verify(&env, cfg, Scope::Home, p, i.fingerprint.as_ref().unwrap()).unwrap();

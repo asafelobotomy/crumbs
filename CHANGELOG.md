@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0
+
+- **Cleaning caches frees the space now.** App caches, thumbnails, browser caches, developer caches and the caches of web-based apps are deleted for good instead of moved to the trash: they rebuild themselves, and in the trash they kept taking the same disk space, so a cleanup looked like it did nothing. In uQ Settings these rows now say "Deleted for good" and ask under that question. Old logs, old AppImage versions and build folders still go to the trash and can be put back.
+
 ## 0.8.9
 
 - **`crumbs` finds Telegram by its desktop id.** Telegram's id is `org.telegram.desktop` (file `org.telegram.desktop.desktop`); a query that already ended in `.desktop` was only compared as a file name, so `crumbs uninstall org.telegram.desktop` found nothing. The query is now compared with `.desktop` added too.
