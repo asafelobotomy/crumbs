@@ -38,6 +38,7 @@
 - **uQ Settings, uninstalling several apps:** every app that can be removed has a tick box. "Uninstall selected…" opens the same dialog for all of them: one choice of how much goes, each app's plan behind "What goes", then they are uninstalled one after another with a progress bar for the queue ("Uninstalling Notes (2 of 3)…"), and a summary of what went for each. uQ still asks once for each app; a no skips that app and the queue goes on, and "Stop after this one" skips the rest.
 - **uQ Settings, shown again:** the page has a `refresh()`, which a uQ that keeps Settings pages open in the background calls when the page is shown again: the space you can free is read again, and the app list too once it has been listed.
 - **uQ Settings, Overview:** "Space you can free" (and "System space", once checked) opens with a ring chart of the space by kind, the biggest six and "Everything else", with a legend giving each one's size and share.
+- **serde_json 1.0.157** (RUSTSEC-2026-0649, RUSTSEC-2026-0650): a `RawValue` read from a `Map` is checked to be valid JSON, and nested `RawValue` input can no longer overflow the stack.
 
 ## 0.8.3
 
