@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.1
+
+- Security: serde_json 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650).
+- The uQ Settings page is checked against uQ 0.3.85, with that release's kit checks.
+
 ## 0.9.0
 
 - **Cleaning caches frees the space now.** App caches, thumbnails, browser caches, developer caches and the caches of web-based apps are deleted for good instead of moved to the trash: they rebuild themselves, and in the trash they kept taking the same disk space, so a cleanup looked like it did nothing. In uQ Settings these rows now say "Deleted for good" and ask under that question. Old logs, old AppImage versions and build folders still go to the trash and can be put back.
