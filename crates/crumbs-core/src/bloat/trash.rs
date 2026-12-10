@@ -64,6 +64,44 @@ fn checked(cx: &ScanContext, real: &Path) -> Result<Option<(PathBuf, Fingerprint
     Ok(Some((path, fp)))
 }
 
+/// Whether the tree at `real` holds a folder you cannot empty: a real
+/// directory another user owns, or one that cannot be listed. Files are
+/// not looked at (a folder you own lets you remove what is in it), nor
+/// symlinks, nor anything on another filesystem. Stops at the first one.
+pub(crate) fn needs_root(real: &Path, uid: u32) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    let Ok(top) = fs::symlink_metadata(real) else {
+        return false;
+    };
+    if !top.is_dir() {
+        return false;
+    }
+    let dev = top.dev();
+    let mut stack = vec![(real.to_path_buf(), top)];
+    while let Some((dir, meta)) = stack.pop() {
+        if meta.uid() != uid {
+            return true;
+        }
+        let Ok(entries) = fs::read_dir(&dir) else {
+            // Unreadable only for lack of rights is a folder to fix as you
+            // would (a read-only folder you own is made writable first).
+            if meta.mode() & 0o500 != 0o500 {
+                continue;
+            }
+            return true;
+        };
+        for entry in entries.flatten() {
+            if let Ok(m) = entry.metadata()
+                && m.is_dir()
+                && m.dev() == dev
+            {
+                stack.push((entry.path(), m));
+            }
+        }
+    }
+    false
+}
+
 fn info_file(info: &Path, name: &OsStr) -> PathBuf {
     let mut f = name.to_os_string();
     f.push(OsStr::from_bytes(INFO_SUFFIX));
@@ -110,6 +148,13 @@ impl Scanner for TrashScanner {
                 continue;
             };
             let info_only = file.is_none();
+            // A folder you cannot empty (root's, from a build run as root):
+            // only root can delete it.
+            let scope = if !info_only && needs_root(&file_real, cx.env.uid) {
+                Scope::HomeTrashRoot
+            } else {
+                Scope::HomeTrash
+            };
             let (path, fp, extra_paths) = match (file, meta) {
                 (Some((p, fp)), Some(extra)) => (p, fp, vec![extra]),
                 (Some((p, fp)), None) | (None, Some((p, fp))) => (p, fp, Vec::new()),
@@ -140,7 +185,7 @@ impl Scanner for TrashScanner {
                 preselected: false,
                 note: None,
                 action: ItemAction::Delete,
-                scope: Scope::HomeTrash,
+                scope,
                 fingerprint: Some(fp),
                 extra_paths,
                 app_id: None,

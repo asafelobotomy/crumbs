@@ -18,7 +18,10 @@ use super::render::sanitise;
 pub fn is_privileged(pa: &PlannedAction) -> bool {
     match pa.action {
         Action::PrivilegedCommand { .. } | Action::PackageRemove { .. } => true,
-        Action::Delete { .. } => matches!(pa.scope, Scope::System | Scope::SystemTree),
+        Action::Delete { .. } => matches!(
+            pa.scope,
+            Scope::System | Scope::SystemTree | Scope::HomeTrashRoot
+        ),
         Action::Trash { .. } | Action::EditFile { .. } | Action::UserCommand { .. } => false,
     }
 }
@@ -36,17 +39,20 @@ pub fn root_command(env: &Env, pa: &PlannedAction) -> Option<String> {
         | Action::PackageRemove { program, args, .. } => {
             (program, args.iter().map(OsStr::new).collect())
         }
-        // The batch wraps this in a mount-namespace guard; run by hand,
-        // it is the user's own namespace.
-        Action::Delete { path } if pa.scope == Scope::SystemTree => (
-            "rm",
-            vec![
-                OsStr::new("-rf"),
-                OsStr::new("--one-file-system"),
-                OsStr::new("--"),
-                path.as_os_str(),
-            ],
-        ),
+        // The batch wraps these in a mount-namespace guard (and a trash
+        // entry in a check of its folder); run by hand, it is the user's
+        // own namespace.
+        Action::Delete { path } if matches!(pa.scope, Scope::SystemTree | Scope::HomeTrashRoot) => {
+            (
+                "rm",
+                vec![
+                    OsStr::new("-rf"),
+                    OsStr::new("--one-file-system"),
+                    OsStr::new("--"),
+                    path.as_os_str(),
+                ],
+            )
+        }
         Action::Delete { path } => (
             "rm",
             vec![OsStr::new("-f"), OsStr::new("--"), path.as_os_str()],

@@ -105,7 +105,10 @@ pub(super) fn shrank(before: Option<&Snapshot>, after: Option<&Snapshot>) -> Opt
 pub(super) fn is_privileged(pa: &crate::plan::PlannedAction) -> bool {
     match pa.action {
         Action::PrivilegedCommand { .. } | Action::PackageRemove { .. } => true,
-        Action::Delete { .. } => matches!(pa.scope, Scope::System | Scope::SystemTree),
+        Action::Delete { .. } => matches!(
+            pa.scope,
+            Scope::System | Scope::SystemTree | Scope::HomeTrashRoot
+        ),
         Action::Trash { .. } | Action::EditFile { .. } | Action::UserCommand { .. } => false,
     }
 }

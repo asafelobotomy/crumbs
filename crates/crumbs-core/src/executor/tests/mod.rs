@@ -438,5 +438,6 @@ mod measurement_commands;
 mod package_partial;
 mod running_generic;
 mod system_empty;
+mod trash_root;
 mod unverifiable_cross;
 mod user_temp;

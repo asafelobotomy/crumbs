@@ -114,3 +114,32 @@ pub(crate) fn tree_script(lock: &Path, readlink: &Path, rm: &Path) -> OsString {
     script.extend_from_slice(b" -rf --one-file-system -- \"$2\"");
     OsString::from_vec(script)
 }
+
+/// Why a trash entry was not deleted as root: its folder could not be
+/// resolved, or a filesystem is mounted inside it.
+pub const TRASH_ROOT_UNRESOLVED: &str = "the trash folder could not be resolved";
+
+/// The `sh -c` script of a [`Scope::HomeTrashRoot`] step. Run as
+/// `sh -c <script> crumbs-rm <user mount namespace> <Trash/files, fully
+/// resolved> <entry name>`, it checks that the root shell's mount namespace
+/// is `$1`, changes into `$2` and checks, from inside it, that it still
+/// resolves to `$2` (so a folder on the way swapped for a symlink since the
+/// user-side checks leads nowhere), then deletes `./$3` from there: `rm`
+/// never follows a symlink it is given, nor any inside the tree, and stays
+/// on that filesystem. Otherwise it exits [`GUARD_REFUSED_STATUS`].
+pub(crate) fn trash_root_script(readlink: &Path, rm: &Path) -> OsString {
+    let mut script = b"test \"$(".to_vec();
+    script.extend(sh_quote(readlink.as_os_str()));
+    script.extend_from_slice(
+        format!(
+            " /proc/self/ns/mnt)\" = \"$1\" || {{ echo \"mount namespace differs; not \
+             deleting\" >&2; exit {GUARD_REFUSED_STATUS}; }}; cd -P -- \"$2\" || exit \
+             {GUARD_REFUSED_STATUS}; test \"$(pwd -P)\" = \"$2\" || {{ echo \"the trash folder \
+             changed; not deleting\" >&2; exit {GUARD_REFUSED_STATUS}; }}; exec "
+        )
+        .as_bytes(),
+    );
+    script.extend(sh_quote(rm.as_os_str()));
+    script.extend_from_slice(b" -rf --one-file-system -- \"./$3\"");
+    OsString::from_vec(script)
+}
