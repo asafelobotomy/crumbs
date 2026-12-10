@@ -178,6 +178,34 @@ fn delete_makes_your_read_only_folders_writable() {
     assert!(!env.sys("/home/user/.config/foo").exists());
 }
 
+#[test]
+fn delete_lists_your_unreadable_folders() {
+    // makepkg leaves `pkg/` at 0311: yours, but not listable, so the
+    // check for other filesystems failed with Permission denied before
+    // anything was made writable ("refusing: cannot check ...").
+    if rustix::process::getuid().is_root() {
+        return; // root ignores directory permissions
+    }
+    let t = FixtureTree::new();
+    t.write(
+        "home/user/.local/share/Trash/files/paru/clone/bindaru/pkg/foo/usr/bin/foo",
+        b"x",
+    );
+    let pkg = t
+        .dir
+        .path()
+        .join("home/user/.local/share/Trash/files/paru/clone/bindaru/pkg");
+    fs::set_permissions(&pkg, fs::Permissions::from_mode(0o311)).unwrap();
+    let env = t.env();
+    delete_with(
+        &env,
+        Path::new("/home/user/.local/share/Trash/files/paru"),
+        &size::mount_id,
+    )
+    .unwrap();
+    assert!(!env.sys("/home/user/.local/share/Trash/files/paru").exists());
+}
+
 /// `--permanent` never descends into another filesystem: a tree holding a
 /// mount point is refused untouched. Mounts can't be made in tests, so
 /// the device lookup is faked for one subdirectory.
