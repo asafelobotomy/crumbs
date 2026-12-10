@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.3
 
 - **Emptying the trash no longer stops at a folder of yours that cannot be listed.** makepkg leaves a build's `pkg/` folder at mode 0311, so a trashed `paru` or `makepkg` cache failed with "refusing: cannot check ... for other filesystems: Permission denied" and the Trash row said "Some items couldn't be removed". Your own folders get their owner's permissions back before that check, as they already did before the delete, and that never reaches past the filesystem the folder is on.
 
