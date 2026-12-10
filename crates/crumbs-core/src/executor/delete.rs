@@ -22,7 +22,18 @@ pub(super) fn delete_with(
         return fs::remove_file(&real).map_err(|e| io_msg(env, path, &e));
     }
     // `remove_dir_all` would empty a filesystem mounted inside the tree.
-    match size::crosses_mount(&real, mount_of) {
+    let mut crosses = size::crosses_mount(&real, mount_of);
+    if crosses
+        .as_ref()
+        .is_err_and(|e| e.kind() == std::io::ErrorKind::PermissionDenied)
+    {
+        // A folder of yours that cannot be listed (makepkg leaves `pkg/`
+        // at 0311) stops the check: give your own folders back their
+        // owner bits, as the delete below would, and check again.
+        make_owned_dirs_writable(&real, env.uid);
+        crosses = size::crosses_mount(&real, mount_of);
+    }
+    match crosses {
         Ok(false) => {}
         Ok(true) => {
             return Err(format!(
@@ -60,7 +71,8 @@ pub(super) fn delete_with(
 
 /// Gives every real directory in the tree at `real` that `uid` owns its
 /// owner's read, write and search bits, so what is in it can be removed.
-/// Nothing is made writable for anyone else.
+/// Nothing is made writable for anyone else, and nothing on another
+/// device than the top of the tree is changed.
 ///
 /// Walked by file descriptor, never by name: each directory is opened
 /// `O_PATH|O_NOFOLLOW`, checked with `fstat`, changed through its
@@ -71,11 +83,17 @@ pub(super) fn make_owned_dirs_writable(real: &Path, uid: u32) {
     use rustix::fs::{CWD, Dir, FileType, Mode, OFlags, chmod, fstat, open, openat};
     use std::os::fd::{AsRawFd, OwnedFd};
 
-    fn walk(dir: OwnedFd, uid: u32) {
+    fn walk(dir: OwnedFd, uid: u32, dev: Option<u64>) {
         let Ok(st) = fstat(&dir) else { return };
-        if FileType::from_raw_mode(st.st_mode) != FileType::Directory || st.st_uid != uid {
+        // Stays on the filesystem it started on: this may run before the
+        // tree has been checked for mounts.
+        if FileType::from_raw_mode(st.st_mode) != FileType::Directory
+            || st.st_uid != uid
+            || dev.is_some_and(|d| d != st.st_dev)
+        {
             return;
         }
+        let dev = Some(st.st_dev);
         let magic = format!("/proc/self/fd/{}", dir.as_raw_fd());
         let mode = st.st_mode & 0o7777;
         if mode & 0o700 != 0o700 {
@@ -102,7 +120,7 @@ pub(super) fn make_owned_dirs_writable(real: &Path, uid: u32) {
                 OFlags::PATH | OFlags::NOFOLLOW | OFlags::CLOEXEC,
                 Mode::empty(),
             ) {
-                walk(child, uid);
+                walk(child, uid, dev);
             }
         }
     }
@@ -113,7 +131,7 @@ pub(super) fn make_owned_dirs_writable(real: &Path, uid: u32) {
         OFlags::PATH | OFlags::NOFOLLOW | OFlags::CLOEXEC,
         Mode::empty(),
     ) {
-        walk(root, uid);
+        walk(root, uid, None);
     }
 }
 
