@@ -69,7 +69,7 @@ test("every QML file stays under 400 lines, and the page folder holds what it sh
     "AppTile.qml", "AppsSection.qml", "CategoryRow.qml", "HistorySection.qml", "LeftoversSection.qml", "ModeSidebar.qml", "Outcome.qml",
     "Page.qml", "PreferencesSection.qml", "RemovalResult.qml", "SpacePie.qml", "SpaceSection.qml", "SystemLeftovers.qml", "SystemSection.qml",
     "UninstallDialog.qml",
-    "UninstallPreview.qml", "apps.js", "logic.js", "overview.js", "page.toml", "uninstall.js",
+    "UninstallPreview.qml", "apps.js", "logic.js", "overview.js", "page.toml", "uninstall.js", "uq-page.js",
   ]);
 });
 

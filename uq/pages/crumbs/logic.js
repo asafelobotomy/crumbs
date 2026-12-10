@@ -1,4 +1,5 @@
 .pragma library
+.import "uq-page.js" as UqPage
 // The Storage and cleanup page's pure logic: no Qt calls, so Node can test it
 // (tests/uq/logic.test.mjs). Everything crumbs prints is untrusted: it is read defensively, a
 // wrong type becomes an empty or "couldn't read" result, lists are capped and strings are cut.
@@ -99,12 +100,8 @@ function has(table, key) {
     return typeof key === "string" && Object.prototype.hasOwnProperty.call(table, key);
 }
 
-/// A string for display: control characters become spaces, and it is cut to `limit`.
 function clip(value, limit) {
-    var s = typeof value === "string" ? value : (value === null || value === undefined ? "" : String(value));
-    s = s.replace(/[\u0000-\u001f\u007f]/g, " ");
-    var n = limit || NAME_LIMIT;
-    return s.length > n ? s.slice(0, n - 1) + "…" : s;
+    return UqPage.clip(value, limit || NAME_LIMIT);
 }
 
 function number(value) {
@@ -112,7 +109,7 @@ function number(value) {
 }
 
 function plural(n, one, many) {
-    return n + " " + (n === 1 ? one : many);
+    return UqPage.plural(n, one, many);
 }
 
 /// "1.2 GB": base 1000, one decimal, "—" when unknown.
@@ -132,7 +129,7 @@ function size(bytes) {
 }
 
 function isCancelled(result) {
-    return !!(result && result.cancelled);
+    return UqPage.isCancelled(result);
 }
 
 /// What a command's callback got, as one shape. `output` is read for every exit code, since
@@ -444,12 +441,6 @@ function outcome(result) {
     return res;
 }
 
-/// `notes` with `note` stored under `key`, as a new object so a binding to it updates.
 function withNote(notes, key, note) {
-    var out = {};
-    for (var k in notes)
-        if (has(notes, k))
-            out[k] = notes[k];
-    out[key] = note;
-    return out;
+    return UqPage.withNote(notes, key, note);
 }

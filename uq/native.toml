@@ -11,3 +11,7 @@ files = ["crates/crumbs-core/src/uq_fs.rs"]
 [uq-pagetest]
 version = "1.0.0"
 dir = "tests/uq"
+
+[uq-page]
+version = "1.0.0"
+files = ["uq/pages/crumbs/uq-page.js"]
