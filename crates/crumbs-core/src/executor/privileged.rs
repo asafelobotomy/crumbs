@@ -290,6 +290,10 @@ pub(super) fn privileged_step(
             ];
             return Ok(Step { program: sh, args });
         }
+        Action::Delete { path } if pa.scope == Scope::HomeTrashRoot => {
+            verify_path(env, cfg, checks, pa, path)?;
+            return trash_root_step(env, path);
+        }
         Action::Delete { path } => {
             verify_path(env, cfg, checks, pa, path)?;
             let rm = resolve("rm")?;
@@ -313,6 +317,40 @@ pub(super) fn privileged_step(
         program: resolved,
         args: args.iter().map(OsString::from).collect(),
     })
+}
+
+/// The step for a verified [`Scope::HomeTrashRoot`] `Delete`: `sh -c
+/// <trash_root_script> crumbs-rm <user mount namespace> <Trash/files>
+/// <name>`, refused when a filesystem is mounted inside the entry.
+fn trash_root_step(env: &Env, path: &Path) -> Result<Step, String> {
+    let resolve = |program: &str| {
+        resolve_trusted(env, program).ok_or_else(|| format!("{program} is not installed"))
+    };
+    let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
+        return Err(TRASH_ROOT_UNRESOLVED.into());
+    };
+    match mounts_at_or_below(env, path) {
+        Ok(found) if found.is_empty() => {}
+        Ok(_) => return Err(TREE_MOUNT_BELOW.into()),
+        Err(_) => return Err(TREE_MOUNTS_UNREADABLE.into()),
+    }
+    let dir = fs::canonicalize(env.sys_path(parent)).map_err(|_| TRASH_ROOT_UNRESOLVED)?;
+    let ns = env
+        .user_mount_ns()
+        .ok_or_else(|| TREE_NS_UNREADABLE.to_string())?;
+    let readlink =
+        resolve_trusted(env, "readlink").ok_or_else(|| TREE_NS_UNREADABLE.to_string())?;
+    let sh = resolve("sh")?;
+    let rm = resolve("rm")?;
+    let args = vec![
+        OsString::from("-c"),
+        trash_root_script(&readlink, &rm),
+        OsString::from("crumbs-rm"),
+        ns,
+        dir.into_os_string(),
+        name.to_os_string(),
+    ];
+    Ok(Step { program: sh, args })
 }
 
 /// `<program> exited with status N[: <last output line>]`.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.2
+
+- **Emptying the trash no longer stops at folders owned by root.** A folder built as root (a `paru` or `makepkg` build tree, say) and then moved to the trash could not be deleted as you, so the Trash row said "Some items couldn't be removed" and the entry stayed. crumbs now spots such folders when it scans the trash and deletes them with administrator rights (one password prompt), from inside your checked `Trash/files` folder; their `.trashinfo` is still deleted as you. The plan says so in a note, and the JSON scope is `home-trash-root`.
+
 ## 0.9.1
 
 - Security: serde_json 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650).

@@ -171,7 +171,7 @@ pub(super) fn check_location(
                 ));
             }
         }
-        Scope::HomeTrash => {
+        Scope::HomeTrash | Scope::HomeTrashRoot => {
             let trash = env.unsys(&env.data_home).join("Trash");
             for dir in [trash.clone(), trash.join("files"), trash.join("info")] {
                 check_real_dir(env, &dir, &shown)?;

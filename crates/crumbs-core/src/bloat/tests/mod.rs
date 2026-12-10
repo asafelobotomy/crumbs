@@ -218,3 +218,4 @@ mod cache_aur;
 mod flatpak_temp;
 mod sizes;
 mod temp_trash;
+mod trash_root;

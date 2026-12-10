@@ -35,6 +35,11 @@ pub enum Scope {
     /// A direct child of `{data_home}/Trash/files` or `{data_home}/Trash/info`,
     /// with `Trash`, `files` and `info` private to the user.
     HomeTrash,
+    /// A [`HomeTrash`](Scope::HomeTrash) entry in `Trash/files` that holds
+    /// a folder you cannot empty (one another user, usually root, owns or
+    /// that cannot be read): deleted with root rights, from inside the
+    /// verified `Trash/files`, with the same checks as `HomeTrash`.
+    HomeTrashRoot,
     /// A root-owned system file, deleted with root rights (coredumps only
     /// in M4): a direct child regular file of `/var/lib/systemd/coredump`
     /// named `core.*`, with every directory from `/` down to that one a
@@ -284,13 +289,13 @@ pub fn is_allowed_target(env: &Env, cfg: &Config, scope: Scope, in_system: &Path
     };
     match scope {
         Scope::Home => is_allowed_user_target_by(env, cfg, &protected, &path),
-        Scope::UserTemp | Scope::HomeTrash => {
+        Scope::UserTemp | Scope::HomeTrash | Scope::HomeTrashRoot => {
             let home = env.unsys(&env.home);
             // `/tmp` children never reach into home, whatever `HOME` is.
             let in_root = path
                 .parent()
                 .is_some_and(|parent| scope_roots(env, scope).iter().any(|root| parent == root))
-                && (scope == Scope::HomeTrash || !path.starts_with(&home));
+                && (scope != Scope::UserTemp || !path.starts_with(&home));
             in_root && !is_protected_by(&protected, &path) && !is_excluded(cfg, &path)
         }
         Scope::System => {
@@ -320,12 +325,16 @@ fn scope_roots(env: &Env, scope: Scope) -> Vec<PathBuf> {
     match scope {
         Scope::Home => Vec::new(),
         Scope::UserTemp => vec![PathBuf::from("/tmp"), PathBuf::from("/var/tmp")],
-        Scope::HomeTrash => {
+        Scope::HomeTrash | Scope::HomeTrashRoot => {
             let trash = env.unsys(&env.data_home).join("Trash");
             // A `data_home` outside home must not make the trash a way to
             // reach other places.
             if !trash.starts_with(env.unsys(&env.home)) {
                 return Vec::new();
+            }
+            if scope == Scope::HomeTrashRoot {
+                // Only trashed entries are deleted as root, never their info.
+                return vec![trash.join("files")];
             }
             vec![trash.join("files"), trash.join("info")]
         }

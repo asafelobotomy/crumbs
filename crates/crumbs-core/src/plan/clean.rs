@@ -27,6 +27,8 @@ pub(super) fn trash_note(space: Option<(u64, u64)>) -> String {
 }
 
 pub const NOTE_PERMANENT_TEMP: &str = "permanently delete (temporary files)";
+pub const NOTE_TRASH_ROOT: &str =
+    "some trashed folders are owned by root: they are deleted with administrator rights";
 pub const NOTE_PERMANENT_TRASH: &str = "permanently delete (emptying the trash)";
 
 /// Builds a plan for `clean` from scanned items. Trash items are trashed
@@ -105,7 +107,12 @@ pub fn build_clean_plan(
                 },
                 size: 0,
                 fingerprint: *fp,
-                scope: item.scope,
+                // A `.trashinfo` is yours to delete, after its entry.
+                scope: if item.scope == Scope::HomeTrashRoot {
+                    Scope::HomeTrash
+                } else {
+                    item.scope
+                },
                 depends_on: Some(main),
                 depends_on_plan: None,
                 size_known: true,
@@ -126,6 +133,9 @@ pub fn build_clean_plan(
     }
     if actions.iter().any(|a| a.scope == Scope::HomeTrash) {
         notes.push(NOTE_PERMANENT_TRASH.into());
+    }
+    if actions.iter().any(|a| a.scope == Scope::HomeTrashRoot) {
+        notes.push(NOTE_TRASH_ROOT.into());
     }
     if items.iter().any(|i| i.size_uncompressed) {
         notes.push(NOTE_UNCOMPRESSED.into());

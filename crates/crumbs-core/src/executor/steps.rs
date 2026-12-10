@@ -155,7 +155,7 @@ pub(super) fn recheck_scope(
         // re-checked in `privileged_step`, and no other action has this
         // scope. Kept so the rule holds whoever calls this.
         Scope::SystemTree => recheck_system_tree(env, checks, path).map(drop),
-        Scope::Home | Scope::HomeTrash | Scope::System => Ok(()),
+        Scope::Home | Scope::HomeTrash | Scope::HomeTrashRoot | Scope::System => Ok(()),
     }
 }
 
