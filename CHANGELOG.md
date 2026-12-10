@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.4
+
+- **Developer caches include GutCheck's copies of your uncloned repos** (`~/.config/GutCheck/remote-cache`). GutCheck keeps shallow clones of GitHub repos that are not in your workspace to check their files, and downloads them again when needed (uQ limits them to 2 GB). Like the other developer caches, it is listed only when `dev-cache` is turned on. Build folders inside your projects stay with `build-output`.
+
 ## 0.9.3
 
 - **Emptying the trash no longer stops at a folder of yours that cannot be listed.** makepkg leaves a build's `pkg/` folder at mode 0311, so a trashed `paru` or `makepkg` cache failed with "refusing: cannot check ... for other filesystems: Permission denied" and the Trash row said "Some items couldn't be removed". Your own folders get their owner's permissions back before that check, as they already did before the delete, and that never reaches past the filesystem the folder is on.

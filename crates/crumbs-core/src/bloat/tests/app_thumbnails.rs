@@ -106,17 +106,18 @@ fn dev_cache_paths_listed_rebuildable() {
         ".m2/repository",
         ".cache/ccache",
         ".ccache",
+        ".config/GutCheck/remote-cache",
     ] {
         t.write(&format!("home/user/{d}/f"), b"x");
     }
     t.mkdir("home/user/.cargo/registry/index"); // not a listed path
     let cfg = Config::default();
     let items = run(&t, &cfg, &inv(vec![]), Category::DevCache);
-    assert_eq!(items.len(), 14);
+    assert_eq!(items.len(), 15);
     assert!(items.iter().all(|i| i.rebuildable && i.preselected));
     let labels: Vec<_> = items.iter().map(|i| i.label.as_str()).collect();
     for l in [
-        "cargo", "npm", "pnpm", "yarn", "pip", "go", "gradle", "maven", "ccache",
+        "cargo", "npm", "pnpm", "yarn", "pip", "go", "gradle", "maven", "ccache", "gutcheck",
     ] {
         assert!(labels.contains(&l), "{l}");
     }

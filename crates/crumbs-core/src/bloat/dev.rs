@@ -8,7 +8,7 @@ use crate::env::Env;
 use crate::error::CoreError;
 
 /// `(tool, path relative to home)`.
-const DEV_CACHES: [(&str, &str); 14] = [
+const DEV_CACHES: [(&str, &str); 15] = [
     ("cargo", ".cargo/registry/cache"),
     ("cargo", ".cargo/registry/src"),
     ("cargo", ".cargo/git/checkouts"),
@@ -23,6 +23,8 @@ const DEV_CACHES: [(&str, &str); 14] = [
     ("maven", ".m2/repository"),
     ("ccache", ".cache/ccache"),
     ("ccache", ".ccache"),
+    // GutCheck's shallow copies of GitHub repos you have not cloned; it downloads them again.
+    ("gutcheck", ".config/GutCheck/remote-cache"),
 ];
 
 /// Every table entry as `(tool, in-system path)`, whether or not it exists.
