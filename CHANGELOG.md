@@ -1,6 +1,10 @@
 # Changelog
 
-## [0.9.5] - 2026-12-11
+## 0.9.6
+
+- **Settings page looks like uQ's own.** The 0.9.6 release carries the Settings page change, since the last one stopped before publishing (its changelog heading was in the wrong form).
+
+## 0.9.5
 
 - **Settings page looks like uQ's own.** An icon on every setting row in its uQ Settings page, and the page laid out like uQ's own.
 
