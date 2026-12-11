@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.9.5] - 2026-12-11
+
+- **Settings page looks like uQ's own.** An icon on every setting row in its uQ Settings page, and the page laid out like uQ's own.
+
 ## 0.9.4
 
 - **Developer caches include GutCheck's copies of your uncloned repos** (`~/.config/GutCheck/remote-cache`). GutCheck keeps shallow clones of GitHub repos that are not in your workspace to check their files, and downloads them again when needed (uQ limits them to 2 GB). Like the other developer caches, it is listed only when `dev-cache` is turned on. Build folders inside your projects stay with `build-output`.
