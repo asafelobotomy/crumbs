@@ -41,6 +41,7 @@ ColumnLayout {
 
     SettingRow {
         settingId: "history"
+        iconName: "view-history"
         label: "Recent cleanups"
         highlight: section.host ? section.host.highlight : ""
         Layout.fillWidth: true

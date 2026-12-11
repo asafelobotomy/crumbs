@@ -36,6 +36,7 @@ ColumnLayout {
 
     SettingRow {
         label: "Folders no package owns"
+        iconName: "folder"
         Layout.fillWidth: true
 
         QQC2.Button {

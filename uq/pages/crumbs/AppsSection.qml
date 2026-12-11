@@ -121,6 +121,7 @@ ColumnLayout {
 
     SettingRow {
         settingId: "apps"
+        iconName: "applications-all"
         label: section.loaded ? Logic.plural(section.all.length, "app", "apps") + " · " + section.totalText : "Apps and their size"
         highlight: section.host ? section.host.highlight : ""
         Layout.fillWidth: true

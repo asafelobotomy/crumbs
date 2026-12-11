@@ -30,6 +30,7 @@ ColumnLayout {
 
     SettingRow {
         settingId: "system-space"
+        iconName: "drive-harddisk"
         label: section.checked && section.view.problem === "" ? section.view.totalText : "System space"
         highlight: section.host ? section.host.highlight : ""
         Layout.fillWidth: true

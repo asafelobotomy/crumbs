@@ -45,6 +45,7 @@ ColumnLayout {
 
     SettingRow {
         settingId: "space"
+        iconName: "drive-harddisk"
         label: section.loading && section.view.rows.length === 0 ? "Looking…" : (section.view.totalText || "Space you can free")
         highlight: section.host ? section.host.highlight : ""
         Layout.fillWidth: true
