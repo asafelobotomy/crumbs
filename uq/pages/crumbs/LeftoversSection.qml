@@ -50,6 +50,7 @@ ColumnLayout {
 
     SettingRow {
         settingId: "leftovers"
+        iconName: "edit-clear-history"
         label: "Leftovers of removed apps"
         highlight: section.host ? section.host.highlight : ""
         Layout.fillWidth: true

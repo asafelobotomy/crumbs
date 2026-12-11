@@ -62,6 +62,7 @@ ColumnLayout {
 
         SettingRow {
             settingId: "preferences"
+            iconName: "edit-clear"
             label: "Kinds of files crumBS looks for"
             highlight: section.host ? section.host.highlight : ""
             Layout.fillWidth: true
@@ -122,6 +123,7 @@ ColumnLayout {
 
                 SettingRow {
                     label: num.modelData.label
+                    iconName: "chronometer"
                     Layout.fillWidth: true
 
                     QQC2.SpinBox {
@@ -185,6 +187,7 @@ ColumnLayout {
 
                 SettingRow {
                     label: list.modelData.label
+                    iconName: "view-list-details"
                     Layout.fillWidth: true
 
                     HelpTip {
