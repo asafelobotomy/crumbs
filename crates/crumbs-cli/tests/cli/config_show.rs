@@ -36,6 +36,11 @@ fn config_show_gives_defaults_and_the_folders_looked_in() {
     assert_eq!(key("snapshots_keep")["min"], 1);
     assert_eq!(key("pkg_cache_keep")["min"], 0);
     assert!(key("journal_max").get("min").is_none());
+    for e in v["data"]["keys"].as_array().unwrap() {
+        let k = e["key"].as_str().unwrap();
+        assert!(v["data"]["values"].get(k).is_some(), "no value for {k}");
+        assert!(v["data"]["defaults"].get(k).is_some(), "no default for {k}");
+    }
 }
 
 #[test]

@@ -33,6 +33,9 @@ for pkg in crum-bs crum-bs-bin; do
     [ -f "$out/usr/bin/crumbs" ] || fail "$pkg: no /usr/bin/crumbs"
     [ -f "$out/usr/share/kio/servicemenus/crumbs-uninstall.desktop" ] || fail "$pkg: no Dolphin entry"
     [ -f "$out/usr/lib/systemd/user/crumbs-watch.service" ] || fail "$pkg: no low-space warning service"
+    for unit in crumbs-upkeep.service crumbs-upkeep.timer; do
+        [ -f "$out/usr/lib/systemd/user/$unit" ] || fail "$pkg: no $unit"
+    done
     [ -f "$out/usr/share/licenses/$pkg/LICENSE" ] || fail "$pkg: no licence"
 done
 

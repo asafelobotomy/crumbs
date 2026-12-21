@@ -1,0 +1,27 @@
+{
+ "schema_version": 1,
+ "command": "dupes",
+ "data": {
+  "groups": [],
+  "report": [
+   {
+    "batch": "1797894652074",
+    "freed": 5900000000,
+    "results": [
+     {
+      "action": {
+       "type": "share",
+       "path": "/home/user/VMs/iso/a.iso",
+       "with": "/home/user/Downloads/a.iso"
+      },
+      "ok": true,
+      "error": null,
+      "history_id": "1797894652074-0",
+      "freed": 5900000000
+     }
+    ]
+   }
+  ]
+ },
+ "errors": []
+}

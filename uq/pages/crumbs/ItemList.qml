@@ -58,7 +58,7 @@ ColumnLayout {
                     text: entry.modelData.command === "item-trash" ? "Move to trash…" : "Delete…"
                     visible: entry.modelData.command !== null
                     enabled: !!list.host && !list.host.busy
-                    onClicked: list.host.write(entry.key, entry.modelData.command, [entry.modelData.path, list.item.category], list.after)
+                    onClicked: list.host.write(entry.key, entry.modelData.command, [entry.modelData.target, list.item.category], list.after)
                 }
             }
             Outcome {

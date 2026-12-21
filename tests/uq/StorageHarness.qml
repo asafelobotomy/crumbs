@@ -15,7 +15,7 @@ Item {
 
     FakeContext {
         id: fake
-        confirmed: ["clean", "clean-for-good", "clean-system", "item-trash", "item-for-good", "config-reset-all", "orphan-trash", "orphan-delete-system", "restore", "big-trash", "uninstall", "uninstall-keep-data", "uninstall-leftovers", "uninstall-close", "uninstall-keep-data-close", "uninstall-leftovers-close"]
+        confirmed: ["dupes-share", "dupes-share-all", "dupes-trash", "item-by-label", "upkeep-on", "clean", "clean-for-good", "clean-system", "item-trash", "item-for-good", "config-reset-all", "orphan-trash", "orphan-delete-system", "restore", "big-trash", "uninstall", "uninstall-keep-data", "uninstall-leftovers", "uninstall-close", "uninstall-keep-data-close", "uninstall-leftovers-close"]
     }
 
     Loader {
@@ -74,6 +74,15 @@ Item {
             "config-remove": answer("config"),
             "config-reset": answer("config"),
             "config-reset-all": answer("config"),
+            "map": answer("map"),
+            "dupes": answer("dupes"),
+            "dupes-share": answer("dupes-share"),
+            "dupes-share-all": answer("dupes-share"),
+            "dupes-trash": answer("clean-ok"),
+            "upkeep-status": answer("upkeep"),
+            "upkeep-on": answer("upkeep"),
+            "upkeep-off": answer("upkeep"),
+            "item-by-label": answer("clean-ok"),
             "item-trash": answer("clean-ok"),
             "item-for-good": answer("clean-ok")
         };

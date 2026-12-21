@@ -139,6 +139,32 @@ SettingsTab {
         }
     }
     SettingsCard {
+        title: "Clean up by itself"
+        iconName: "chronometer"
+        help: "Off unless you switch it on. What crumBS did is in History."
+        visible: tab.ready
+        Layout.fillWidth: true
+
+        Loader {
+            active: tab.ready
+            Layout.fillWidth: true
+            sourceComponent: PrefUpkeep {
+                host: tab.host
+            }
+        }
+        Repeater {
+            model: tab.ready ? Prefs.UPKEEP_KEYS : []
+
+            PrefNumber {
+                required property string modelData
+                host: tab.host
+                view: tab.view
+                settingKey: modelData
+                Layout.fillWidth: true
+            }
+        }
+    }
+    SettingsCard {
         title: "Folders"
         iconName: "folder"
         help: "Each entry starts with / or ~/, your home folder."

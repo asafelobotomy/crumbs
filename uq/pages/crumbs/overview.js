@@ -149,8 +149,11 @@ function itemRows(category, items) {
             command = "item-trash";
         else if (path !== null && USER_FOR_GOOD.indexOf(category) >= 0)
             command = "item-for-good";
+        else if (path === null && it.preselected !== true && Logic.argsProblem("item-by-label", [it.label, category]) === "")
+            command = "item-by-label";
         rows.push({
             path: path,
+            target: path !== null ? path : it.label,
             name: clip(typeof it.label === "string" && it.label !== "" ? it.label : it.path, 120),
             where: path !== null ? clip(homeShort(path), 300) : "",
             sizeText: size(it.size),

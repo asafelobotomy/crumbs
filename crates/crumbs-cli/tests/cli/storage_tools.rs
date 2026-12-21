@@ -28,7 +28,7 @@ fn dupes_lists_and_trashes_a_copy_while_another_stays() {
     assert_eq!(group["can_share"], false);
     assert_eq!(group["copies"][1]["path"], "/home/user/Downloads/two.iso");
     let trash = |path: &str, keep: &str| {
-        let args = ["dupes", "--yes", "--trash", path, "--keep", keep];
+        let args = ["dupes", "--yes", "--trash", path, keep];
         run_out(crumbs(&t).args(args))
     };
     let (code, _, stderr) = trash(TWO, "~/Downloads/other.iso");
@@ -51,7 +51,6 @@ fn dupes_flags_that_act_need_a_file() {
         &["dupes", "--yes"][..],
         &["dupes", "-i"],
         &["dupes", "--trash", ONE, "--yes"],
-        &["dupes", "--keep", ONE],
         &["dupes", "--share", ONE, "--permanent", "--yes"],
     ] {
         let (code, _, _) = run_out(crumbs(&t).args(args));

@@ -172,18 +172,19 @@ fn sharing_keeps_every_file_and_is_in_the_history() {
     let cfg = Config::default();
     let r = find(&t, &opts());
     let done = share(&env, &cfg, &r.groups).unwrap();
-    assert_eq!(done.files.len(), 1);
-    let one = &done.files[0];
-    assert_eq!(one.path, Path::new("/mnt/storage/b/song.flac"));
-    assert_eq!(one.with, Path::new("/mnt/storage/a/song.flac"));
+    assert_eq!(done.results.len(), 1);
+    let one = &done.results[0];
+    assert_eq!(one.action.path, Path::new("/mnt/storage/b/song.flac"));
+    assert_eq!(one.action.with, Path::new("/mnt/storage/a/song.flac"));
     assert_eq!(one.ok, one.error.is_none());
-    for p in [&one.path, &one.with] {
+    for p in [&one.action.path, &one.action.with] {
         assert_eq!(fs::read(env.sys_path(p)).unwrap(), bytes(200_000, 1));
     }
     let (entries, _) = read_history(&env).unwrap();
     assert_eq!(entries.len(), 1);
     assert_eq!(entries[0].action, HistoryAction::Share);
-    assert_eq!(Some(&entries[0].batch), done.batch.as_ref());
+    assert_eq!(entries[0].batch, done.batch);
+    assert_eq!(entries[0].id, one.history_id);
 }
 
 #[test]
@@ -197,13 +198,13 @@ fn protected_and_changed_files_are_left_alone() {
     };
     let done = share(&env, &cfg, &r.groups).unwrap();
     assert_eq!(
-        done.files[0].error.as_deref(),
+        done.results[0].error.as_deref(),
         Some("in a folder you protected")
     );
     t.write("mnt/storage/b/song.flac", b"new");
     let done = share(&env, &Config::default(), &r.groups).unwrap();
     assert_eq!(
-        done.files[0].error.as_deref(),
+        done.results[0].error.as_deref(),
         Some("it changed and is not the same any more")
     );
     assert_eq!(done.freed, 0);

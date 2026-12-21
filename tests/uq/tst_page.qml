@@ -24,7 +24,7 @@ StorageHarness {
             tryVerify(root.shows("App caches"));
             verify(root.findLabel(root.loader.item, "1.5 GB · 2 items") !== null);
             verify(root.findLabel(root.loader.item, "Deleted for good") !== null);
-            verify(root.findLabel(root.loader.item, "Not on this computer: Unused container images and volumes") !== null);
+            verify(root.findLabel(root.loader.item, "Not on this computer: Unused containers and images") !== null);
             tryVerify(root.shows("4.0 MB · 1 item"), 5000, "a kind that is switched off says how much it holds");
             // nothing system-wide is read until asked
             compare(root.runs("scan-system").length, 0);

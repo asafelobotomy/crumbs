@@ -1,0 +1,84 @@
+{
+ "schema_version": 1,
+ "command": "map",
+ "data": {
+  "root": "/home/user",
+  "since": "2026-12-14T09:12:00Z",
+  "unread": 1,
+  "min": 10485760,
+  "folders": [
+   {
+    "path": "/home/user",
+    "size": 184200000000,
+    "files": 300000000,
+    "before": 150800000000
+   },
+   {
+    "path": "/home/user/.local",
+    "size": 82400000000,
+    "files": 0,
+    "before": 70100000000
+   },
+   {
+    "path": "/home/user/.local/share",
+    "size": 82100000000,
+    "files": 100000000,
+    "before": 69800000000
+   },
+   {
+    "path": "/home/user/.local/share/Steam",
+    "size": 78300000000,
+    "files": 1200000000,
+    "before": 66200000000
+   },
+   {
+    "path": "/home/user/Projects",
+    "size": 41600000000,
+    "files": 0,
+    "before": 22400000000
+   },
+   {
+    "path": "/home/user/Projects/uq",
+    "size": 30200000000,
+    "files": 200000000,
+    "before": 11100000000
+   },
+   {
+    "path": "/home/user/Projects/uq/target",
+    "size": 29100000000,
+    "files": 29100000000,
+    "before": 10000000000
+   },
+   {
+    "path": "/home/user/VMs",
+    "size": 32000000000,
+    "files": 32000000000,
+    "before": 32000000000
+   },
+   {
+    "path": "/home/user/.cache",
+    "size": 18900000000,
+    "files": 0,
+    "before": 19700000000
+   },
+   {
+    "path": "/home/user/Videos",
+    "size": 6100000000,
+    "files": 6100000000,
+    "before": 6100000000
+   },
+   {
+    "path": "/home/user/Downloads",
+    "size": 3100000000,
+    "files": 3100000000,
+    "before": 400000000
+   }
+  ],
+  "grew": [
+   "/home/user/Projects/uq/target",
+   "/home/user/.local/share/Steam",
+   "/home/user/Downloads"
+  ]
+ },
+ "errors": []
+}

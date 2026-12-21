@@ -24,7 +24,7 @@ use crate::plan::{Action, Plan};
 use crate::size::shared::{Layout, layout};
 
 mod share;
-pub use share::{ShareReport, Shared, share};
+pub use share::{ShareAction, ShareReport, Shared, share};
 
 /// Files from this size are compared when the caller doesn't say.
 pub const DEFAULT_MIN: u64 = 1024 * 1024;

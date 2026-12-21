@@ -36,12 +36,10 @@ pub struct DupesArgs {
     /// The same for every file you have more than once
     #[arg(long, conflicts_with = "trash")]
     pub share_all: bool,
-    /// Move this copy to the trash (home folder only)
-    #[arg(long, value_name = "PATH", requires = "keep")]
-    pub trash: Option<PathBuf>,
-    /// With --trash: the copy that stays; the two are compared first
-    #[arg(long, value_name = "PATH", requires = "trash")]
-    pub keep: Option<PathBuf>,
+    /// Move a copy to the trash (home folder only) while KEEP, another copy,
+    /// stays; the two are compared first
+    #[arg(long, num_args = 2, value_names = ["PATH", "KEEP"])]
+    pub trash: Option<Vec<PathBuf>>,
     #[command(flatten)]
     pub act: ActFlags,
 }
@@ -72,7 +70,7 @@ pub fn run(env: &Env, args: &DupesArgs) -> anyhow::Result<ExitCode> {
         return Ok(code);
     }
     let (cfg, notes) = load_cfg(env)?;
-    if let (Some(path), Some(keep)) = (&args.trash, &args.keep) {
+    if let Some([path, keep]) = args.trash.as_deref() {
         let (path, keep) = (expand_home(env, path), expand_home(env, keep));
         let plan = match trash_plan(env, &cfg, &path, &keep, act.permanent) {
             Ok(plan) => plan,
@@ -136,14 +134,18 @@ fn store_once(
         return Ok(ExitCode::from(1));
     }
     let done = share(env, cfg, &report.groups)?;
-    let failed: Vec<_> = done.files.iter().filter(|f| !f.ok).collect();
+    let failed: Vec<_> = done.results.iter().filter(|f| !f.ok).collect();
     if out.json {
-        print_json_entries("dupes", &json!({ "report": done }), notes)?;
+        print_json_entries(
+            "dupes",
+            &json!({ "groups": report.groups, "report": [done] }),
+            notes,
+        )?;
     } else {
         for f in &failed {
             anstream::eprintln!(
                 "failed: {}: {}",
-                shown_path(env, &f.path),
+                shown_path(env, &f.action.path),
                 sanitise(f.error.as_deref().unwrap_or("unknown"))
             );
         }
@@ -153,7 +155,7 @@ fn store_once(
             fmt_size(done.freed)
         )?;
     }
-    Ok(ExitCode::from(u8::from(!failed.is_empty())))
+    Ok(ExitCode::from(if failed.is_empty() { 0 } else { 3 }))
 }
 
 fn print_groups(env: &Env, groups: &[Group]) -> anyhow::Result<()> {

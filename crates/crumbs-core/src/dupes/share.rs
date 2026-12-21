@@ -48,24 +48,29 @@ const FIDEDUPERANGE: Opcode = opcode::read_write::<[u64; 3]>(0x94, 54);
 /// `FILE_DEDUPE_RANGE_DIFFERS`.
 const DIFFERS: i32 = 1;
 
+/// What was done, in the shape of the JSON of any other action.
 #[derive(Debug, Clone, Serialize)]
-pub struct Shared {
+#[serde(tag = "type", rename = "share")]
+pub struct ShareAction {
     pub path: PathBuf,
     /// The copy whose storage it uses now.
     pub with: PathBuf,
-    pub ok: bool,
-    /// What it freed.
-    pub size: u64,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub error: Option<String>,
 }
 
-#[derive(Debug, Clone, Default, Serialize)]
-pub struct ShareReport {
-    pub files: Vec<Shared>,
+#[derive(Debug, Clone, Serialize)]
+pub struct Shared {
+    pub action: ShareAction,
+    pub ok: bool,
+    pub error: Option<String>,
+    pub history_id: String,
     pub freed: u64,
-    /// The history batch, when anything was done.
-    pub batch: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ShareReport {
+    pub batch: String,
+    pub results: Vec<Shared>,
+    pub freed: u64,
 }
 
 /// Lets `dest` use `src`'s storage for all `len` bytes both hold.
@@ -127,8 +132,11 @@ fn share_one(env: &Env, cfg: &Config, len: u64, src: &Path, dest: &Path) -> Resu
 /// Stores the content of each group once per filesystem that can, keeping
 /// every file.
 pub fn share(env: &Env, cfg: &Config, groups: &[Group]) -> Result<ShareReport, CoreError> {
-    let mut report = ShareReport::default();
-    let batch = next_batch_id(env);
+    let mut report = ShareReport {
+        batch: next_batch_id(env),
+        results: Vec::new(),
+        freed: 0,
+    };
     for group in groups {
         let mut pools: Vec<&str> = Vec::new();
         for pool in group.copies.iter().filter_map(|c| c.spot.pool.as_deref()) {
@@ -150,32 +158,34 @@ pub fn share(env: &Env, cfg: &Config, groups: &[Group]) -> Result<ShareReport, C
             for c in others.iter().filter(|c| !c.spot.same(&keep.spot)) {
                 let done = share_one(env, cfg, group.len, &keep.path, &c.path);
                 let one = Shared {
-                    path: c.path.clone(),
-                    with: keep.path.clone(),
+                    action: ShareAction {
+                        path: c.path.clone(),
+                        with: keep.path.clone(),
+                    },
                     ok: done.is_ok(),
-                    size: if done.is_ok() { c.size } else { 0 },
+                    freed: if done.is_ok() { c.size } else { 0 },
                     error: done.err(),
+                    history_id: format!("{}-{}", report.batch, report.results.len()),
                 };
-                append(env, &[entry(&batch, report.files.len(), &one)])?;
-                report.freed += one.size;
-                report.files.push(one);
-                report.batch = Some(batch.clone());
+                append(env, &[entry(&report.batch, &one)])?;
+                report.freed += one.freed;
+                report.results.push(one);
             }
         }
     }
     Ok(report)
 }
 
-fn entry(batch: &str, index: usize, done: &Shared) -> HistoryEntry {
+fn entry(batch: &str, done: &Shared) -> HistoryEntry {
     HistoryEntry {
-        id: format!("{batch}-{index}"),
+        id: done.history_id.clone(),
         batch: batch.into(),
         time: now_rfc3339(),
         action: HistoryAction::Share,
-        path: done.path.clone(),
+        path: done.action.path.clone(),
         trashed: None,
         backup: None,
-        size: done.size,
+        size: done.freed,
         ok: done.ok,
         error: done.error.clone(),
         app_id: None,
