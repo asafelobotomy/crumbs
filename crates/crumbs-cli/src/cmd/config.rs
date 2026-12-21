@@ -1,12 +1,13 @@
 //! `crumbs config`: show and change `~/.config/crumbs/config.toml` one key at a time.
 
 use std::io::Write;
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::Subcommand;
 use crumbs_core::Env;
 use crumbs_core::config::Config;
-use crumbs_core::config::edit::{Edit, KEYS, apply_edit, config_path};
+use crumbs_core::config::edit::{Edit, KEYS, apply_edit, config_path, minimum};
 use serde_json::{Value, json};
 
 use super::context::{ConfigError, load_cfg, print_notes};
@@ -104,14 +105,33 @@ pub fn values(env: &Env, cfg: &Config) -> Value {
     })
 }
 
+/// The folders the settings make crumbs look in that exist here, the built-in ones included.
+fn looks_in(env: &Env, cfg: &Config) -> Value {
+    let existing = |dirs: Vec<PathBuf>| -> Vec<String> {
+        dirs.iter()
+            .filter(|d| env.sys_path(d).is_dir())
+            .map(|d| crumbs_core::env::display_path(env, d))
+            .collect()
+    };
+    json!({
+        "appimage_dirs": existing(crumbs_core::sources::appimage::search_dirs(env, cfg)),
+        "project_dirs": existing(crumbs_core::bloat::project_roots(env, cfg)),
+    })
+}
+
 fn data(env: &Env, cfg: &Config, changed: Option<bool>) -> Value {
     let keys: Vec<Value> = KEYS
         .iter()
-        .map(|(k, kind)| json!({ "key": k, "kind": kind }))
+        .map(|(k, kind)| match minimum(k) {
+            Some(min) => json!({ "key": k, "kind": kind, "min": min }),
+            None => json!({ "key": k, "kind": kind }),
+        })
         .collect();
     let mut d = json!({
         "path": crumbs_core::env::display_path(env, &env.unsys(&config_path(env))),
         "values": values(env, cfg),
+        "defaults": values(env, &Config::default()),
+        "looks_in": looks_in(env, cfg),
         "keys": keys,
     });
     if let Some(c) = changed {

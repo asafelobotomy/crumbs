@@ -802,6 +802,7 @@ Two further refusal texts, both with `ok` false and the entry's own `entry_id`:
 
 - With no `--category`, the thirteen user categories are listed; with `--system`, the seven system ones. Categories not enabled are listed with `skipped: true`: those in `categories_off` (default: `dev-cache`) and `build-output` unless `categories_on` lists it (`categories_on` also overrides `categories_off`). They, an empty `items` and `total` 0, and are not scanned.
 - With `--category`, exactly the named categories are listed and scanned, even ones switched off in the config.
+- With `--switched-off` (and `--system` for the system ones), exactly the categories that are not enabled are listed and scanned, to see what they would add; `categories` is empty when none is. It cannot be combined with `--category` (exit 2).
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -1430,10 +1431,12 @@ The history entry that running the Flatpak command leaves (see `history`):
 |---|---|---|
 | `path` | string | The config file (`~/` for the home directory). |
 | `values` | object | Every key below with the value in effect (the default when the file leaves it out): path lists and category lists as arrays of string, `journal_max` as a string, the rest as numbers. |
-| `keys` | array | `{ "key", "kind" }` for each key `config` can change. `kind` is `paths`, `categories`, `days` (whole number, at least 1), `count` (whole number, at least 0) or `size` (digits and an optional `K`, `M`, `G` or `T`, above 0). |
+| `defaults` | object | The same keys as `values`, each with the value it has when the file leaves it out. |
+| `looks_in` | object | `project_dirs` and `appimage_dirs`: the folders crumbs looks in under these settings that exist here, the built-in ones included. An empty `project_dirs` means the built-in folders; `appimage_dirs` adds to them. |
+| `keys` | array | `{ "key", "kind" }` for each key `config` can change, with `min` (the smallest value it takes) for `days` and `count`. `kind` is `paths`, `categories`, `days`, `count` (both whole numbers) or `size` (digits and an optional `K`, `M`, `G` or `T`, above 0). |
 | `changed` | boolean | Present on `set`, `add`, `remove` and `reset`: whether the file changed. Adding an entry that is already there, or removing one that is not, changes nothing. |
 
-The keys are `protect`, `exclude`, `appimage_dirs`, `project_dirs` (paths; each entry starts with `/` or `~/`), `categories_off`, `categories_on` (categories), `temp_age_days`, `log_age_days`, `build_age_days`, `snapshots_keep` (days), `pkg_cache_keep` (count) and `journal_max` (size). `set` takes a number or size key, `add` and `remove` a list key, `reset` any key or `all`. A value that loading the file would drop or replace with a warning is refused with exit 1 and the error envelope (`config change: ...`); nothing is written then. Keys crumbs does not know are kept; comments in the file are not.
+The keys are `protect`, `exclude`, `appimage_dirs`, `project_dirs` (paths; each entry starts with `/` or `~/`), `categories_off`, `categories_on` (categories), `temp_age_days`, `log_age_days`, `build_age_days` (days), `snapshots_keep`, `pkg_cache_keep` (count) and `journal_max` (size). `set` takes a number or size key, `add` and `remove` a list key, `reset` any key or `all`. A value that loading the file would drop or replace with a warning is refused with exit 1 and the error envelope (`config change: ...`); nothing is written then. Keys crumbs does not know are kept; comments in the file are not.
 
 ```json
 {

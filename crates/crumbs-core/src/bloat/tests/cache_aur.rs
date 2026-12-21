@@ -53,19 +53,27 @@ fn cache_symlink_counts_link_only() {
 fn cache_git_checkout_not_preselected() {
     // Someone's work kept under ~/.cache: a git working tree (a `.git`
     // directory with an index) is never a cache, at any of the first
-    // three levels. A bare `.git` without an index is a cache's own
+    // three levels. A lone `.git` without an index is a cache's own
     // clone and does not count.
     let t = FixtureTree::new();
     t.write("home/user/.cache/work/repo/.git/index", b"DIRC");
     t.write("home/user/.cache/work/repo/src/main.rs", b"x");
     t.write("home/user/.cache/top/.git/index", b"DIRC");
     t.write("home/user/.cache/deep/a/b/.git/index", b"DIRC");
+    // `git init` with files and nothing staged.
+    t.write("home/user/.cache/fresh/.git/HEAD", b"ref");
+    t.write("home/user/.cache/fresh/main.py", b"x");
     t.write("home/user/.cache/tool/db/x/.git/HEAD", b"ref");
     t.write("home/user/.cache/plain/f", b"x");
     let cfg = Config::default();
     let items = run(&t, &cfg, &inv(vec![]), Category::Cache);
     let item = |l: &str| items.iter().find(|i| i.label == l).unwrap();
-    for (label, inner) in [("work", "repo"), ("top", "."), ("deep", "a/b")] {
+    for (label, inner) in [
+        ("work", "repo"),
+        ("top", "."),
+        ("deep", "a/b"),
+        ("fresh", "."),
+    ] {
         let i = item(label);
         assert!(!i.preselected, "{label}");
         assert!(!i.rebuildable, "{label}");

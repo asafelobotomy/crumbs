@@ -12,10 +12,10 @@ import { parseToml } from "./toml-lite.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "..", "..");
 const pageDir = join(repo, "uq", "pages", "crumbs");
-// logic.js holds the shared helpers and patterns; apps.js, uninstall.js and overview.js were split
+// logic.js holds the shared helpers and patterns; apps.js, uninstall.js, overview.js and prefs.js were split
 // from it and import it. MODULES is each by its QML import name; L is all of them, for the tests.
-const JS = ["logic.js", "apps.js", "uninstall.js", "overview.js"];
-const MODULES = Object.fromEntries(["Logic", "Apps", "Uninstall", "Overview"].map((name, i) => [name, loadLogic(join(pageDir, JS[i]))]));
+const JS = ["logic.js", "apps.js", "uninstall.js", "overview.js", "prefs.js"];
+const MODULES = Object.fromEntries(["Logic", "Apps", "Uninstall", "Overview", "Prefs"].map((name, i) => [name, loadLogic(join(pageDir, JS[i]))]));
 const L = Object.assign({}, ...Object.values(MODULES));
 const manifest = parseToml(readFileSync(join(pageDir, "page.toml"), "utf8"));
 const fx = (name) => JSON.parse(readFileSync(join(here, "fixtures", `${name}.json`), "utf8"));
@@ -47,7 +47,7 @@ test("fixture scan: user categories, plain labels, skipped and unavailable apart
     "cache", "thumbnails", "trash", "temp", "browser-cache", "flatpak-unused", "appimage-old", "logs", "aur-build", "app-cache",
   ]);
   assert.equal(view.unavailable, "Not on this computer: Unused container images and volumes");
-  assert.equal(view.switchedOff, "Switched off in crumBS: Developer caches, Build folders in your projects");
+  assert.deepEqual(view.switchedOff.map((r) => r.label), ["Developer caches", "Build folders in your projects"]);
   assert.equal(view.total, view.rows.reduce((n, r) => n + r.total, 0));
   assert.notEqual(view.totalText, "");
   assert.equal(Math.max(...view.rows.map((r) => r.share)), 1);
@@ -236,13 +236,6 @@ test("filter matches the name, ignoring case", () => {
   assert.equal(L.filterApps(rows, "pacman", 200).rows.length, 0, "the id is not searched");
 });
 
-test("notes are copied, not changed in place", () => {
-  const a = { x: 1 };
-  const b = L.withNote(a, "y", 2);
-  assert.deepEqual(a, { x: 1 });
-  assert.deepEqual(b, { x: 1, y: 2 });
-});
-
 // ---- categories and commands -----------------------------------------------------------------
 
 test("category_lists_partition", () => {
@@ -310,10 +303,10 @@ test("manifest: the page, its settings and its programs", () => {
   assert.equal(manifest.uq_api, 2, "the page uses Settings' tabs and cards");
   for (const s of manifest.setting) assert.ok(s.keywords?.length > 0, `${s.id} has no keywords`);
   assert.deepEqual(manifest.command.map((c) => c.id), [
-    "scan", "scan-system", "orphans", "history", "apps", "orphans-system", "config",
+    "scan", "scan-system", "scan-off", "orphans", "history", "apps", "orphans-system", "config",
     "preview-uninstall", "preview-keep-data", "preview-leftovers",
-    "config-set", "config-add", "config-remove", "config-reset",
-    "clean", "clean-for-good", "clean-system", "orphan-trash", "orphan-delete-system", "restore",
+    "config-set", "config-add", "config-remove", "config-reset", "config-reset-all",
+    "clean", "clean-for-good", "clean-system", "item-trash", "item-for-good", "orphan-trash", "orphan-delete-system", "restore",
     "uninstall", "uninstall-keep-data", "uninstall-leftovers",
     "uninstall-close", "uninstall-keep-data-close", "uninstall-leftovers-close",
   ]);
@@ -324,6 +317,10 @@ test("manifest: the page, its settings and its programs", () => {
   assert.equal(argvTail("clean-for-good"), "clean --yes --json");
   assert.equal(argvTail("clean-system"), "clean --system --yes --json");
   assert.equal(argvTail("orphans"), "orphans --json");
+  assert.equal(argvTail("scan-off"), "scan --switched-off --json");
+  assert.equal(argvTail("item-trash"), "clean --yes --json --item");
+  assert.equal(argvTail("item-for-good"), "clean --yes --json --item");
+  assert.equal(argvTail("config-reset-all"), "config reset all --json");
   assert.equal(command("orphan-trash").argv.at(-1), "--select", "--select is the last fixed argument");
   assert.equal(argvTail("orphan-trash"), "orphans --clean --yes --json --select");
   assert.equal(argvTail("history"), "history --limit 20 --json");
@@ -347,7 +344,7 @@ test("manifest: the page, its settings and its programs", () => {
   for (const c of manifest.command) assert.equal(c.output, "json");
   const timeouts = Object.fromEntries(manifest.command.map((c) => [c.id, c.timeout_ms]));
   assert.deepEqual(timeouts, {
-    scan: 180000, "scan-system": 180000, orphans: 120000, history: 30000, apps: 120000,
+    scan: 180000, "scan-system": 180000, "scan-off": 180000, "item-trash": 600000, "item-for-good": 600000, "config-reset-all": 30000, orphans: 120000, history: 30000, apps: 120000,
     clean: 600000, "clean-for-good": 600000, "clean-system": 600000, "orphan-trash": 300000, restore: 300000, uninstall: 600000,
     "orphans-system": 120000, config: 30000, "preview-uninstall": 120000, "preview-keep-data": 120000, "preview-leftovers": 120000,
     "config-set": 30000, "config-add": 30000, "config-remove": 30000, "config-reset": 30000,
@@ -365,9 +362,11 @@ test("patterns_match_manifest", () => {
     }
     assert.equal((c.args ?? []).length, Object.keys(L.PATTERNS[c.id] ?? {}).length, `${c.id}: argument count differs`);
   }
-  assert.equal(seen.size, 22);
+  assert.equal(seen.size, 26);
   assert.equal(command("clean").args[0].pattern, `^(${L.USER_TRASH.join("|")})$`);
   assert.equal(command("clean-for-good").args[0].pattern, `^(${L.USER_FOR_GOOD.join("|")})$`);
+  assert.equal(command("item-trash").args[1].pattern, `^(${L.USER_TRASH.join("|")})$`);
+  assert.equal(command("item-for-good").args[1].pattern, `^(${L.USER_FOR_GOOD.join("|")})$`);
   assert.equal(command("clean-system").args[0].pattern, `^(${L.SYSTEM.join("|")})$`);
 });
 
@@ -421,6 +420,9 @@ test("confirms_match_plan", () => {
     "uninstall-close": "Close %s, then uninstall it and remove its leftovers? Unsaved work in it can be lost. A removed package can't be put back by crumBS.",
     "uninstall-keep-data-close": "Close %s, then uninstall it and keep your settings and data? Unsaved work in it can be lost. A removed package can't be put back by crumBS.",
     "uninstall-leftovers-close": "Close %s, then remove its leftovers? Unsaved work in it can be lost. The app itself stays installed.",
+    "item-trash": "Move %s to the trash?",
+    "item-for-good": "Delete %s for good?",
+    "config-reset-all": "Put every crumBS setting back to its default? Your folder lists are emptied too.",
     "orphan-delete-system": "Delete %s for good? This needs your password and can't be undone.",
   };
   for (const c of manifest.command) assert.equal(c.confirm, plan[c.id], `${c.id}: confirm`);
@@ -432,6 +434,8 @@ test("confirms_match_plan", () => {
     if (quiet.has(c.id)) {
       assert.ok(c.args && !c.confirm, `${c.id}: takes arguments and doesn't ask`);
       assert.ok(c.argv.includes("--dry-run") || c.argv[1] === "config", `${c.id}: a quiet command must not remove anything`);
+    } else if (c.id === "config-reset-all") {
+      assert.ok(!c.args && c.confirm, "it takes nothing, and asks");
     } else {
       assert.equal(Boolean(c.args), Boolean(c.confirm), `${c.id}: args and confirm go together`);
     }

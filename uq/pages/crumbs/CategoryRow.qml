@@ -6,7 +6,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.uq.settings
-import "logic.js" as Logic
+import "prefs.js" as Prefs
 
 QQC2.Frame {
     id: row
@@ -16,6 +16,11 @@ QQC2.Frame {
     property var item
     property string cleanText: "Clean up"
     readonly property string key: "category:" + (row.item ? row.item.category : "")
+
+    /// A kind that is switched off: shown faded, with a button that includes it again.
+    property bool off: false
+    /// Kept by the page: a re-read replaces the rows, and an open one stays open.
+    readonly property bool opened: !!row.host && row.host.openRows[row.key] === true
 
     /// Called when a cleanup finished (not cancelled): the section reads its space again. It is
     /// the section's own function, so it still works if a re-read has replaced this row.
@@ -48,8 +53,15 @@ QQC2.Frame {
                     Layout.fillWidth: true
                 }
                 UqLabel {
+                    text: row.item.heldText
+                    visible: text !== "" && !row.off
+                    wrapMode: Text.Wrap
+                    opacity: 0.7
+                    Layout.fillWidth: true
+                }
+                UqLabel {
                     id: detail
-                    text: row.item.error !== null ? row.item.error : row.item.how
+                    text: row.item.error !== null ? row.item.error : (row.off ? "Switched off, so Clean up leaves it alone" : row.item.how)
                     visible: text !== ""
                     wrapMode: Text.Wrap
                     opacity: row.item.error !== null ? 1 : 0.7
@@ -61,21 +73,37 @@ QQC2.Frame {
                 Layout.alignment: Qt.AlignVCenter
 
                 UqLabel {
-                    text: row.item.error !== null ? "Couldn't check this" : row.item.sizeText + " · " + row.item.itemsText
+                    text: row.item.error !== null ? "Couldn't check this" : [row.item.sizeText, row.item.itemsText].filter(t => t !== "").join(" · ")
                     Layout.alignment: Qt.AlignRight
                 }
-                QQC2.Button {
-                    text: row.cleanText
-                    visible: row.item.command !== null && row.item.error === null
-                    enabled: !!row.host && !row.host.busy && row.item.items > 0
-                    onClicked: row.clean()
+                RowLayout {
+                    spacing: 8
                     Layout.alignment: Qt.AlignRight
+
+                    QQC2.Button {
+                        text: row.opened ? "Hide what's in it" : "Show what's in it"
+                        flat: true
+                        visible: row.item.items > 0
+                        onClicked: row.host.toggleRow(row.key)
+                    }
+                    QQC2.Button {
+                        text: row.cleanText
+                        visible: !row.off && row.item.command !== null && row.item.error === null
+                        enabled: !!row.host && !row.host.busy && row.item.items > row.item.held
+                        onClicked: row.clean()
+                    }
+                    QQC2.Button {
+                        text: "Include"
+                        visible: row.off
+                        enabled: !!row.host && !row.host.busy
+                        onClicked: row.host.change(row.key, [Prefs.includeStep(row.item.category)], row.after)
+                    }
                 }
             }
         }
         // The row's size next to the biggest row's, as a bar.
         Item {
-            visible: row.item.share !== undefined && row.item.items > 0 && row.item.error === null
+            visible: !row.off && row.item.share !== undefined && row.item.items > 0 && row.item.error === null
             implicitHeight: 4
             Layout.fillWidth: true
 
@@ -97,6 +125,13 @@ QQC2.Frame {
             property: "color"
             value: row.host ? row.host.errorColor() : "red"
             when: row.item.error !== null
+        }
+        ItemList {
+            visible: row.opened
+            host: row.host
+            item: row.opened ? row.item : null
+            after: row.after
+            Layout.fillWidth: true
         }
         Outcome {
             host: row.host

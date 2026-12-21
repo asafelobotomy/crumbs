@@ -11,6 +11,9 @@ var SYSTEM = ["pkg-cache", "orphan-pkgs", "journal", "coredumps", "system-temp",
 /// System categories that a plain system cleanup skips: they run only when named.
 var OPT_IN_SYSTEM = ["orphan-pkgs", "flatpak-unused-system", "snapshots"];
 
+/// Categories whose items crumBS never picks by itself, but cleans when the category is named.
+var BY_NAME_ONLY = OPT_IN_SYSTEM.concat(["trash", "flatpak-unused"]);
+
 /// uQ refuses a longer argument (docs/settings-pages.md).
 var ARG_BYTES = 4096;
 var ROW_LIMIT = 500;
@@ -65,7 +68,10 @@ var LIST_ENTRY = "^(~|~/[^\\x00-\\x1f\\x7f]*|/[^\\x00-\\x1f\\x7f]*|[a-z][a-z-]{0
 var PATTERNS = {
     "clean": { "category": "^(" + USER_TRASH.join("|") + ")$" },
     "clean-for-good": { "category": "^(" + USER_FOR_GOOD.join("|") + ")$" },
+    "config-reset-all": {},
     "clean-system": { "category": "^(" + SYSTEM.join("|") + ")$" },
+    "item-trash": { "path": "^/[^\\x00-\\x1f\\x7f]+$", "category": "^(" + USER_TRASH.join("|") + ")$" },
+    "item-for-good": { "path": "^/[^\\x00-\\x1f\\x7f]+$", "category": "^(" + USER_FOR_GOOD.join("|") + ")$" },
     "orphan-trash": { "path": "^/[^\\x00-\\x1f\\x7f]+$" },
     "orphan-delete-system": { "path": "^/opt/[^/\\x00-\\x1f\\x7f]+$" },
     "restore": { "batch": "^[0-9]{1,20}$" },
@@ -98,6 +104,10 @@ function workingText(command) {
 
 function has(table, key) {
     return typeof key === "string" && Object.prototype.hasOwnProperty.call(table, key);
+}
+
+function isObject(value) {
+    return UqPage.isObject(value);
 }
 
 function clip(value, limit) {
@@ -191,6 +201,20 @@ function categoryLabel(name) {
     return has(LABELS, name) ? LABELS[name] : clip(name, 60);
 }
 
+/// What "Clean up" leaves behind in a category: items crumBS holds back (their app runs, or they
+/// may hold work). In the categories that are cleaned only by name nothing is held back.
+function heldBack(c) {
+    var out = { count: 0, size: 0 };
+    var list = Array.isArray(c.items) && BY_NAME_ONLY.indexOf(c.category) < 0 ? c.items : [];
+    for (var i = 0; i < list.length; i++) {
+        if (list[i] && list[i].preselected === false) {
+            out.count++;
+            out.size += number(list[i].size) || 0;
+        }
+    }
+    return out;
+}
+
 /// One row per category of a `scan` answer, with plain labels and the command that cleans it.
 function categories(scanData) {
     var list = scanData && Array.isArray(scanData.categories) ? scanData.categories : [];
@@ -208,6 +232,7 @@ function categories(scanData) {
         else if (unknown > 0)
             sizeText += " and more";
         var command = cleanCommandFor(c.category);
+        var held = heldBack(c);
         out.push({
             category: c.category,
             label: categoryLabel(c.category),
@@ -218,6 +243,11 @@ function categories(scanData) {
             unavailable: typeof c.unavailable === "string" && c.unavailable !== "" ? clip(c.unavailable, MESSAGE_LIMIT) : null,
             error: typeof c.error === "string" && c.error !== "" ? clip(c.error, MESSAGE_LIMIT) : null,
             command: command,
+            list: Array.isArray(c.items) ? c.items : [],
+            held: held.count,
+            heldText: held.count === 0 ? "" : (held.count === items
+                ? "Clean up leaves this alone: " + plural(items, "item is", "items are") + " in use or worth a look first."
+                : "Clean up frees " + size(total - held.size) + ". " + plural(held.count, "item", "items") + " (" + size(held.size) + ") in use or worth a look first."),
             sizeText: sizeText,
             itemsText: plural(items, "item", "items"),
             how: howText(command, c.category)
@@ -227,7 +257,7 @@ function categories(scanData) {
 }
 
 function emptyView() {
-    return { rows: [], unavailable: "", switchedOff: "", problem: "", total: 0, totalText: "" };
+    return { rows: [], unavailable: "", switchedOff: [], problem: "", total: 0, totalText: "" };
 }
 
 /// What a space section shows for a `scan` (or `scan --system`) result: the rows to list, a
@@ -245,7 +275,7 @@ function spaceView(result) {
     var all = categories(env.data);
     for (var i = 0; i < all.length; i++) {
         if (all[i].skipped)
-            off.push(all[i].label);
+            off.push(all[i]);
         else if (all[i].unavailable !== null)
             unavailable.push(all[i].label);
         else
@@ -262,8 +292,7 @@ function spaceView(result) {
     view.totalText = view.total > 0 ? size(view.total) : "Nothing to free";
     if (unavailable.length > 0)
         view.unavailable = "Not on this computer: " + unavailable.join(", ");
-    if (off.length > 0)
-        view.switchedOff = "Switched off in crumBS: " + off.join(", ");
+    view.switchedOff = off;
     return view;
 }
 

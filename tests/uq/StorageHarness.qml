@@ -15,7 +15,7 @@ Item {
 
     FakeContext {
         id: fake
-        confirmed: ["clean", "clean-for-good", "clean-system", "orphan-trash", "orphan-delete-system", "restore", "uninstall", "uninstall-keep-data", "uninstall-leftovers", "uninstall-close", "uninstall-keep-data-close", "uninstall-leftovers-close"]
+        confirmed: ["clean", "clean-for-good", "clean-system", "item-trash", "item-for-good", "config-reset-all", "orphan-trash", "orphan-delete-system", "restore", "uninstall", "uninstall-keep-data", "uninstall-leftovers", "uninstall-close", "uninstall-keep-data-close", "uninstall-leftovers-close"]
     }
 
     Loader {
@@ -38,6 +38,9 @@ Item {
         return {
             "scan": answer("scan"),
             "scan-system": answer("scan-system"),
+            "scan-off": { code: 0, output: { schema_version: 1, command: "scan", errors: [], data: { categories: [
+                { category: "dev-cache", total: 4000000, unknown_sizes: 0, items: [
+                    { label: "Cargo registry", path: "/home/user/.cargo/registry", size: 4000000, preselected: true }] }] } } },
             "orphans": answer("orphans"),
             "history": answer("history"),
             "apps": answer("apps"),
@@ -62,7 +65,10 @@ Item {
             "config-set": answer("config"),
             "config-add": answer("config"),
             "config-remove": answer("config"),
-            "config-reset": answer("config")
+            "config-reset": answer("config"),
+            "config-reset-all": answer("config"),
+            "item-trash": answer("clean-ok"),
+            "item-for-good": answer("clean-ok")
         };
     }
 

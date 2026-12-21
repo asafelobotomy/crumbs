@@ -1,19 +1,14 @@
 .pragma library
 .import "logic.js" as Logic
 
-// The Storage and cleanup page's overview pie chart and its preferences (`crumbs config`). No Qt
+// The Storage and cleanup page's overview: its pie chart and what is in each category. No Qt
 // calls, so Node can test it (tests/uq/). Shared helpers and the patterns are in logic.js.
 
 var USER_TRASH = Logic.USER_TRASH;
 var USER_FOR_GOOD = Logic.USER_FOR_GOOD;
-var ROW_LIMIT = Logic.ROW_LIMIT;
-var NUMBER_KEYS = Logic.NUMBER_KEYS;
-var LIST_KEYS = Logic.LIST_KEYS;
 var clip = Logic.clip;
 var number = Logic.number;
 var size = Logic.size;
-var envelope = Logic.envelope;
-var categoryLabel = Logic.categoryLabel;
 
 // ---- the overview's pie chart -------------------------------------------------------------
 
@@ -91,90 +86,61 @@ function sliceAt(slices, x, y, cx, cy, inner, outer) {
     return -1;
 }
 
-// ---- preferences (`crumbs config`) ---------------------------------------------------------
+// ---- what is in a category -----------------------------------------------------------------
 
-var KEY_TEXT = {
-    "temp_age_days": { label: "Temporary files count as old after", unit: "days", min: 1 },
-    "log_age_days": { label: "Log files count as old after", unit: "days", min: 1 },
-    "build_age_days": { label: "Build folders count as old after", unit: "days", min: 1 },
-    "snapshots_keep": { label: "System snapshots to keep", unit: "", min: 1 },
-    "pkg_cache_keep": { label: "Versions of each package to keep", unit: "", min: 0 },
-    "journal_max": { label: "Keep system logs under", unit: "", min: 0 },
-    "protect": { label: "Never touch these folders", help: "crumBS never offers anything inside them." },
-    "exclude": { label: "Leave out of cleanups", help: "Folders or patterns a cleanup skips, like ~/.cache/my-project." },
-    "appimage_dirs": { label: "Where your AppImages are", help: "Folders crumBS looks in for AppImages." },
-    "project_dirs": { label: "Where your projects are", help: "Folders searched for build folders." }
-};
+var ITEM_ROWS = 40;
 
-/// The settings in a `config show` answer: numbers, lists and the categories switched on.
-function configView(result) {
-    var env = envelope(result);
-    var view = { problem: "", path: "", numbers: [], lists: [], off: [], on: [] };
-    var values = env.data && env.data.values && typeof env.data.values === "object" ? env.data.values : null;
-    if (values === null) {
-        view.problem = env.cli || env.error || "crumBS gave an answer this page can't read.";
-        return view;
-    }
-    view.path = clip(env.data.path, 300);
-    for (var i = 0; i < NUMBER_KEYS.length; i++) {
-        var k = NUMBER_KEYS[i];
-        var v = values[k];
-        var isSize = k === "journal_max";
-        view.numbers.push({
-            key: k,
-            label: KEY_TEXT[k].label,
-            unit: KEY_TEXT[k].unit,
-            min: KEY_TEXT[k].min,
-            isSize: isSize,
-            value: isSize ? (typeof v === "string" ? clip(v, 20) : "") : (number(v) === null ? KEY_TEXT[k].min : Math.floor(v))
+/// The rows of a category's "Show what's in it", biggest first: {path, name, sizeText, note,
+/// command}. `command` is what cleans just that one, or null for a row that is not a folder or
+/// file of yours (a container image, say). Past ITEM_ROWS the rest is one line, `more`.
+function itemRows(category, items) {
+    // A list that came through a QML property is no Array there.
+    var list = items && typeof items.length === "number" ? items : [];
+    var rows = [];
+    for (var i = 0; i < list.length && rows.length < ITEM_ROWS; i++) {
+        var it = list[i];
+        if (!it || typeof it !== "object")
+            continue;
+        var path = typeof it.path === "string" && Logic.argProblem("item-trash", "path", it.path) === "" ? it.path : null;
+        var command = null;
+        if (path !== null && USER_TRASH.indexOf(category) >= 0)
+            command = "item-trash";
+        else if (path !== null && USER_FOR_GOOD.indexOf(category) >= 0)
+            command = "item-for-good";
+        rows.push({
+            path: path,
+            name: clip(typeof it.label === "string" && it.label !== "" ? it.label : it.path, 120),
+            where: path !== null ? clip(homeShort(path), 300) : "",
+            sizeText: size(it.size),
+            note: typeof it.note === "string" ? clip(it.note, 200) : "",
+            command: command
         });
     }
-    for (var j = 0; j < 4; j++) {
-        var key = LIST_KEYS[j];
-        var entries = Array.isArray(values[key]) ? values[key] : [];
-        view.lists.push({
-            key: key,
-            label: KEY_TEXT[key].label,
-            help: KEY_TEXT[key].help,
-            entries: entries.filter(e => typeof e === "string").slice(0, ROW_LIMIT).map(e => clip(e, 300))
-        });
+    return { rows: rows, more: list.length > rows.length ? "and " + (list.length - rows.length) + " more" : "" };
+}
+
+/// "/home/me/x" as "~/x".
+function homeShort(path) {
+    return path.replace(/^\/home\/[^/]+(?=\/|$)/, "~");
+}
+
+// ---- switched-off kinds ---------------------------------------------------------------------
+
+/// The rows of the switched-off kinds: from `scan-off` once it is read (a kind that holds
+/// nothing is left out then), before that by name alone.
+function offRows(view, offView) {
+    if (offView === null || offView.problem !== "")
+        return view.switchedOff.map(r => Object.assign({}, r, { sizeText: "", itemsText: "" }));
+    var names = view.switchedOff.map(r => r.category);
+    return offView.rows.filter(r => names.indexOf(r.category) >= 0 && r.items > 0);
+}
+
+/// "1.5 GB" for a category one of `views` found something in, else "".
+function foundText(category, views) {
+    for (var i = 0; i < views.length; i++) {
+        var row = views[i] ? views[i].rows.find(r => r.category === category) : undefined;
+        if (row)
+            return row.items > 0 ? row.sizeText : "";
     }
-    var strings = list => (Array.isArray(list) ? list : []).filter(e => typeof e === "string");
-    view.off = strings(values.categories_off);
-    view.on = strings(values.categories_on);
-    return view;
-}
-
-/// Whether a plain `scan` and `clean` include `category`. `build-output` runs only when
-/// categories_on names it; the rest unless categories_off names them and categories_on doesn't.
-function categoryOn(category, view) {
-    var on = view && Array.isArray(view.on) ? view.on : [];
-    var off = view && Array.isArray(view.off) ? view.off : [];
-    if (category === "build-output")
-        return on.indexOf(category) >= 0;
-    return off.indexOf(category) < 0 || on.indexOf(category) >= 0;
-}
-
-/// The config changes, as [command, args] pairs in order, that switch `category` on or off.
-function categorySteps(category, want, view) {
-    var on = view && Array.isArray(view.on) ? view.on : [];
-    var off = view && Array.isArray(view.off) ? view.off : [];
-    var steps = [];
-    if (want) {
-        if (off.indexOf(category) >= 0)
-            steps.push(["config-remove", ["categories_off", category]]);
-        if (category === "build-output" && on.indexOf(category) < 0)
-            steps.push(["config-add", ["categories_on", category]]);
-    } else {
-        if (on.indexOf(category) >= 0)
-            steps.push(["config-remove", ["categories_on", category]]);
-        if (category !== "build-output" && off.indexOf(category) < 0)
-            steps.push(["config-add", ["categories_off", category]]);
-    }
-    return steps;
-}
-
-/// The user categories, with their plain names, for the switches.
-function userCategories() {
-    return USER_TRASH.concat(USER_FOR_GOOD).map(c => ({ category: c, label: categoryLabel(c) }));
+    return "";
 }

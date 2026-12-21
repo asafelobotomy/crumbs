@@ -169,8 +169,9 @@ const GIT_DIR_LIMIT: usize = 20_000;
 /// The first git working tree in the real directory `dir` or up to
 /// [`GIT_DEPTH`] levels below it, relative to `dir` (`.` for `dir`
 /// itself). A working tree has a `.git` directory holding an `index`, or
-/// a `.git` file (a linked worktree); a tool's own clone or bare
-/// repository has neither. Symlinks are not followed.
+/// with files beside it (a new project, nothing staged yet), or a `.git`
+/// file (a linked worktree); a tool's own clone or bare repository has
+/// none of these. Symlinks are not followed.
 fn git_checkout(dir: &Path) -> Option<PathBuf> {
     // A symlinked item: only the link would go.
     if fs::symlink_metadata(dir).map_or(true, |m| !m.is_dir()) {
@@ -180,7 +181,12 @@ fn git_checkout(dir: &Path) -> Option<PathBuf> {
         let git = d.join(".git");
         match fs::symlink_metadata(&git) {
             Ok(m) if m.is_dir() => {
-                fs::symlink_metadata(git.join("index")).is_ok_and(|i| i.is_file())
+                let file =
+                    |name: &str| fs::symlink_metadata(git.join(name)).is_ok_and(|f| f.is_file());
+                file("index")
+                    || (file("HEAD")
+                        && fs::read_dir(d)
+                            .is_ok_and(|rd| rd.flatten().any(|e| e.file_name() != ".git")))
             }
             Ok(m) if m.is_file() => fs::read(&git).is_ok_and(|b| b.starts_with(b"gitdir:")),
             _ => false,

@@ -54,6 +54,13 @@ argv = ["/usr/bin/crumbs", "scan", "--system", "--json"]
 output = "json"
 timeout_ms = 180000
 
+# What the switched-off kinds would add: read once, after the first scan.
+[[command]]
+id = "scan-off"
+argv = ["/usr/bin/crumbs", "scan", "--switched-off", "--json"]
+output = "json"
+timeout_ms = 180000
+
 [[command]]
 id = "orphans"
 argv = ["/usr/bin/crumbs", "orphans", "--json"]
@@ -137,6 +144,13 @@ output = "json"
 timeout_ms = 30000
 args = [{ name = "key", pattern = '^(temp_age_days|log_age_days|build_age_days|snapshots_keep|pkg_cache_keep|journal_max|protect|exclude|appimage_dirs|project_dirs|categories_off|categories_on)$' }]
 
+[[command]]
+id = "config-reset-all"
+argv = ["/usr/bin/crumbs", "config", "reset", "all", "--json"]
+output = "json"
+timeout_ms = 30000
+confirm = "Put every crumBS setting back to its default? Your folder lists are emptied too."
+
 # Writes. Each one asks first (confirm), is named by a category, a path, a batch or an app id
 # that crumbs itself printed, and always answers with a full JSON envelope, whatever the exit
 # code. The page never forces anything: no flag that overrides crumbs' own refusals is in any
@@ -164,6 +178,23 @@ output = "json"
 timeout_ms = 600000
 args = [{ name = "category", pattern = '^(pkg-cache|orphan-pkgs|journal|coredumps|system-temp|flatpak-unused-system|snapshots)$' }]
 confirm = "Clean up %s for the whole system? This needs your password and can't be undone."
+
+# One item of a category: `--item` takes its path, then its category.
+[[command]]
+id = "item-trash"
+argv = ["/usr/bin/crumbs", "clean", "--yes", "--json", "--item"]
+output = "json"
+timeout_ms = 600000
+args = [{ name = "path", pattern = '^/[^\x00-\x1f\x7f]+$' }, { name = "category", pattern = '^(appimage-old|logs|build-output)$' }]
+confirm = "Move %s to the trash?"
+
+[[command]]
+id = "item-for-good"
+argv = ["/usr/bin/crumbs", "clean", "--yes", "--json", "--item"]
+output = "json"
+timeout_ms = 600000
+args = [{ name = "path", pattern = '^/[^\x00-\x1f\x7f]+$' }, { name = "category", pattern = '^(cache|thumbnails|browser-cache|dev-cache|app-cache|trash|temp|aur-build|containers|flatpak-unused)$' }]
+confirm = "Delete %s for good?"
 
 # `--select` is the last fixed argument: the path follows as its own argument.
 [[command]]

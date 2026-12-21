@@ -90,6 +90,7 @@ impl Server {
                 categories: parse_all::<Category>(&p.categories)?,
                 user: p.user,
                 system: p.system,
+                switched_off: false,
                 details: false,
                 json: true,
             };
@@ -181,6 +182,7 @@ impl Server {
                 user: p.user,
                 system: p.system,
                 exclude: p.exclude,
+                item: None,
                 act: dry_run_flags(),
             };
             let select = selection::<String>(p.select);

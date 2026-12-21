@@ -12,10 +12,10 @@ import { parseToml } from "./toml-lite.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "..", "..");
 const pageDir = join(repo, "uq", "pages", "crumbs");
-// logic.js holds the shared helpers and patterns; apps.js, uninstall.js and overview.js were split
+// logic.js holds the shared helpers and patterns; apps.js, uninstall.js, overview.js and prefs.js were split
 // from it and import it. MODULES is each by its QML import name; L is all of them, for the tests.
-const JS = ["logic.js", "apps.js", "uninstall.js", "overview.js"];
-const MODULES = Object.fromEntries(["Logic", "Apps", "Uninstall", "Overview"].map((name, i) => [name, loadLogic(join(pageDir, JS[i]))]));
+const JS = ["logic.js", "apps.js", "uninstall.js", "overview.js", "prefs.js"];
+const MODULES = Object.fromEntries(["Logic", "Apps", "Uninstall", "Overview", "Prefs"].map((name, i) => [name, loadLogic(join(pageDir, JS[i]))]));
 const L = Object.assign({}, ...Object.values(MODULES));
 const manifest = parseToml(readFileSync(join(pageDir, "page.toml"), "utf8"));
 const fx = (name) => JSON.parse(readFileSync(join(here, "fixtures", `${name}.json`), "utf8"));
@@ -66,10 +66,10 @@ test("page_strings_are_plain", () => {
 test("every QML file stays under 400 lines, and the page folder holds what it should", () => {
   for (const f of files(".qml")) assert.ok(read(f).split("\n").length <= 400, `${f} is over 400 lines`);
   assert.deepEqual(readdirSync(pageDir).sort(), [
-    "AppTile.qml", "AppsSection.qml", "CategoryRow.qml", "HistorySection.qml", "LeftoversSection.qml", "ModeSidebar.qml", "Outcome.qml",
-    "Page.qml", "PreferencesSection.qml", "RemovalResult.qml", "SpacePie.qml", "SpaceSection.qml", "SystemLeftovers.qml", "SystemSection.qml",
+    "AppTile.qml", "AppsSection.qml", "CategoryRow.qml", "HistorySection.qml", "ItemList.qml", "LeftoversSection.qml", "ModeSidebar.qml", "Outcome.qml",
+    "Page.qml", "PrefFolders.qml", "PrefKind.qml", "PrefNumber.qml", "PreferencesTab.qml", "RemovalResult.qml", "SpacePie.qml", "SpaceSection.qml", "SystemLeftovers.qml", "SystemSection.qml",
     "UninstallDialog.qml",
-    "UninstallPreview.qml", "apps.js", "logic.js", "overview.js", "page.toml", "uninstall.js", "uq-page.js",
+    "UninstallPreview.qml", "apps.js", "logic.js", "overview.js", "page.toml", "prefs.js", "uninstall.js", "uq-page.js",
   ]);
 });
 
@@ -77,7 +77,7 @@ test("the QML files use only what the .js files and page.toml provide", () => {
   const ids = new Set(manifest.command.map((c) => c.id));
   for (const f of files(".qml")) {
     const text = read(f);
-    for (const m of text.matchAll(/\b(Logic|Apps|Uninstall|Overview)\.([A-Za-z_]+)/g)) assert.ok(m[2] in MODULES[m[1]], `${f}: ${m[1]}.${m[2]} does not exist`);
+    for (const m of text.matchAll(/\b(Logic|Apps|Uninstall|Overview|Prefs)\.([A-Za-z_]+)/g)) assert.ok(m[2] in MODULES[m[1]], `${f}: ${m[1]}.${m[2]} does not exist`);
     for (const m of text.matchAll(/(?:\.write\([^,]+,\s*|command\.(?:run|watch)\()"([a-z-]+)"/g)) assert.ok(ids.has(m[1]), `${f}: no command ${m[1]}`);
     assert.ok(!/\bText\s*\{|\bLabel\s*\{|Qt\.createQmlObject/.test(text.replace(/UqLabel\s*\{/g, "")), `${f}: stock text item`);
   }
@@ -96,7 +96,9 @@ test("only Page.qml's sections read on open", () => {
 test("the page is laid out like Settings' own pages", () => {
   const page = read("Page.qml");
   assert.match(page, /^SettingsPage \{/m);
-  assert.deepEqual([...page.matchAll(/SettingsTab \{\s*title: "([^"]+)"/g)].map((m) => m[1]), ["Overview", "Apps", "Leftovers", "History", "Preferences"]);
+  assert.deepEqual([...page.matchAll(/SettingsTab \{\s*title: "([^"]+)"/g)].map((m) => m[1]), ["Overview", "Apps", "Leftovers", "History"]);
+  assert.match(page, /PreferencesTab \{/);
+  assert.match(read("PreferencesTab.qml"), /^SettingsTab \{[^]*?^    title: "Preferences"/m);
   assert.match(page, /pageId: "crumbs"/);
   // every [[setting]] row exists, so search can open its tab
   const all = files(".qml").map(read).join("\n");

@@ -18,6 +18,8 @@ mod system;
 pub(crate) mod temp;
 mod trash;
 
+pub use build::project_roots;
+
 use std::path::PathBuf;
 use std::str::FromStr;
 use std::time::SystemTime;

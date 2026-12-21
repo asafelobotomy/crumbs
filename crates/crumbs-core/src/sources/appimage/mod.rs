@@ -115,6 +115,15 @@ pub fn appofholding_apps(env: &Env) -> Vec<App> {
     apps
 }
 
+/// The folders AppImages are looked for in under `cfg`, in-system, whether or not they exist
+/// (appOFholding's library is left out: it looks after its own).
+pub fn search_dirs(env: &Env, cfg: &Config) -> Vec<PathBuf> {
+    scan_dirs(env, cfg)
+        .into_iter()
+        .map(|(d, _)| env.unsys(&d))
+        .collect()
+}
+
 fn all_scan_dirs(env: &Env, cfg: &Config) -> Vec<(PathBuf, bool)> {
     let mut dirs = vec![
         (env.home.join("Applications"), false),

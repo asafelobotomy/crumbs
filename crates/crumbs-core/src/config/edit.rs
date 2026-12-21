@@ -25,7 +25,7 @@ pub const KEYS: [(&str, KeyKind); 12] = [
     ("temp_age_days", KeyKind::Days),
     ("log_age_days", KeyKind::Days),
     ("build_age_days", KeyKind::Days),
-    ("snapshots_keep", KeyKind::Days),
+    ("snapshots_keep", KeyKind::Count),
     ("pkg_cache_keep", KeyKind::Count),
     ("journal_max", KeyKind::Size),
 ];
@@ -39,10 +39,22 @@ pub enum KeyKind {
     Categories,
     /// A whole number, at least 1.
     Days,
-    /// A whole number, at least 0.
+    /// A whole number, at least [`minimum`] of its key.
     Count,
     /// A journal size: digits and an optional K, M, G or T, above 0.
     Size,
+}
+
+/// The smallest number a days or count key takes; `None` for the other kinds.
+pub fn minimum(key: &str) -> Option<i64> {
+    let (_, kind) = KEYS.iter().find(|(k, _)| *k == key)?;
+    match kind {
+        KeyKind::Days => Some(1),
+        // Keeping no snapshot would leave no way back.
+        KeyKind::Count if key == "snapshots_keep" => Some(1),
+        KeyKind::Count => Some(0),
+        _ => None,
+    }
 }
 
 /// One change to the file.
@@ -109,14 +121,14 @@ fn scalar(kind: KeyKind, key: &str, value: &str) -> Result<toml::Value, CoreErro
             .map_err(|_| refuse(format!("{key}: '{value}' is not a whole number")))
     };
     match kind {
-        KeyKind::Days => match number()? {
-            n if n >= 1 => Ok(toml::Value::Integer(n)),
-            _ => Err(refuse(format!("{key} must be at least 1"))),
-        },
-        KeyKind::Count => match number()? {
-            n if (0..=i64::from(u32::MAX)).contains(&n) => Ok(toml::Value::Integer(n)),
-            _ => Err(refuse(format!("{key} must be at least 0"))),
-        },
+        KeyKind::Days | KeyKind::Count => {
+            let min = minimum(key).unwrap_or(0);
+            match number()? {
+                n if (min..=i64::from(u32::MAX)).contains(&n) => Ok(toml::Value::Integer(n)),
+                n if n < min => Err(refuse(format!("{key} must be at least {min}"))),
+                _ => Err(refuse(format!("{key}: '{value}' is too large"))),
+            }
+        }
         KeyKind::Size if journal_size_bytes(value).is_some_and(|b| b > 0) => {
             Ok(toml::Value::String(value.to_string()))
         }
@@ -288,6 +300,8 @@ mod tests {
             set("temp_age_days", "0"),
             set("temp_age_days", "soon"),
             set("pkg_cache_keep", "-1"),
+            set("snapshots_keep", "0"),
+            set("snapshots_keep", "99999999999"),
             set("journal_max", "lots"),
             set("protect", "/x"),
             add("protect", "relative/path"),

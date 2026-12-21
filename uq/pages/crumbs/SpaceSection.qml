@@ -6,6 +6,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.uq.settings
 import "logic.js" as Logic
+import "overview.js" as Overview
 
 ColumnLayout {
     id: section
@@ -16,6 +17,25 @@ ColumnLayout {
     // so the sizes shown never come from a scan that started before the change.
     property bool again: false
     property var view: Logic.emptyView()
+    /// The answer of `scan-off`: how much the switched-off kinds hold. null until it is read.
+    property var offView: null
+    property bool sizingOff: false
+    /// A setting changed: the sizes are read again when the overview is next on screen.
+    property bool stale: false
+    readonly property var offRows: Overview.offRows(section.view, section.offView)
+
+    /// Sizes the switched-off kinds, once, when the overview is really on screen: build folders
+    /// can take a while, and Settings opens pages in the background.
+    function sizeOff() {
+        if (section.offView !== null || section.sizingOff || !section.visible || section.loading || section.view.switchedOff.length === 0)
+            return;
+        section.sizingOff = true;
+        section.host.ctx.command.run("scan-off", [], result => {
+            section.sizingOff = false;
+            if (!Logic.isCancelled(result))
+                section.offView = Logic.spaceView(result);
+        });
+    }
 
     /// The page's refresh() when uQ shows it again: the same read as Refresh.
     function reread() {
@@ -30,10 +50,14 @@ ColumnLayout {
             return;
         }
         section.loading = true;
+        if (section.stale) {
+            section.stale = false;
+            section.offView = null;
+        }
         section.host.ctx.command.run("scan", [], result => {
-            section.loading = false;
             if (!Logic.isCancelled(result))
                 section.view = Logic.spaceView(result);
+            section.loading = false;
             if (section.again) {
                 section.again = false;
                 section.refresh();
@@ -42,6 +66,13 @@ ColumnLayout {
     }
 
     spacing: 12
+    onLoadingChanged: section.sizeOff()
+    onVisibleChanged: {
+        if (section.visible && section.stale)
+            section.refresh();
+        else
+            section.sizeOff();
+    }
 
     SettingRow {
         settingId: "space"
@@ -104,11 +135,28 @@ ColumnLayout {
         opacity: 0.7
         Layout.fillWidth: true
     }
+    // What is switched off, so that space is never hidden: sized once, after the first scan.
     UqLabel {
-        text: section.view.switchedOff
-        visible: text !== ""
-        wrapMode: Text.Wrap
-        opacity: 0.7
+        text: "Switched off"
+        font.bold: true
+        visible: section.offRows.length > 0
+        Layout.topMargin: 8
+    }
+    QQC2.ProgressBar {
+        indeterminate: true
+        visible: section.sizingOff
         Layout.fillWidth: true
+    }
+    Repeater {
+        model: section.offRows
+
+        CategoryRow {
+            required property var modelData
+            host: section.host
+            item: modelData
+            off: true
+            after: () => section.refresh()
+            Layout.fillWidth: true
+        }
     }
 }
