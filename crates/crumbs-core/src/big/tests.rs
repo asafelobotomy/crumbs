@@ -85,7 +85,14 @@ fn a_file_with_two_names_counts_once() {
     let t = FixtureTree::new();
     let a = t.write("home/user/a.bin", &vec![1u8; 200_000]);
     fs::hard_link(&a, t.dir.path().join("home/user/b.bin")).unwrap();
-    assert_eq!(find(&t.env(), &Config::default(), &opts()).found, 1);
+    let r = find(&t.env(), &Config::default(), &opts());
+    assert_eq!(r.found, 1);
+    // Trashing one name gives nothing back while the other is there.
+    assert_eq!(r.files[0].size, 0);
+    assert!(r.files[0].size_shared >= 200_000);
+    let (env, cfg) = (t.env(), Config::default());
+    let plan = trash_plan(&env, &cfg, &r.files[0].path, false).unwrap();
+    assert_eq!(plan.total_size, 0);
 }
 
 #[test]

@@ -18,7 +18,7 @@ use crate::error::CoreError;
 use crate::mounts::mounts_at_or_below;
 use crate::plan::{Action, Plan, PlannedAction};
 use crate::safety::{Scope, fingerprint, is_allowed_target};
-use crate::size::disk_usage;
+use crate::size::{DiskUsage, disk_usage};
 
 /// Files from this size are listed when the caller doesn't say.
 pub const DEFAULT_MIN: u64 = 100 * 1024 * 1024;
@@ -225,7 +225,19 @@ impl Search<'_> {
     }
 }
 
-/// The biggest files, biggest first.
+/// What removing the file gives back. One with another name (a hard link)
+/// keeps its space until that goes too, so all of it counts as shared.
+fn usage_of(env: &Env, path: &Path) -> DiskUsage {
+    let mut usage = disk_usage(env, path);
+    if fs::symlink_metadata(env.sys_path(path)).is_ok_and(|m| m.nlink() > 1) {
+        usage.shared = usage.shared.saturating_add(usage.bytes);
+        usage.bytes = 0;
+    }
+    usage
+}
+
+/// The biggest files, biggest first by the space each file takes, whether
+/// or not a snapshot or copy holds it too.
 pub fn big_files(env: &Env, cfg: &Config, now: SystemTime, opts: &Options) -> BigReport {
     let min = if opts.min == 0 { DEFAULT_MIN } else { opts.min };
     let mut skip = vec![
@@ -294,7 +306,7 @@ pub fn big_files(env: &Env, cfg: &Config, now: SystemTime, opts: &Options) -> Bi
     let mut files: Vec<BigFile> = found
         .into_par_iter()
         .map(|f| {
-            let usage = disk_usage(env, &f.path);
+            let usage = usage_of(env, &f.path);
             let why = refusal(env, cfg, &f.path);
             BigFile {
                 size: usage.bytes,
@@ -335,7 +347,7 @@ pub fn trash_plan(
     if let Some(why) = refusal(env, cfg, path) {
         return Err(bad(why));
     }
-    let usage = disk_usage(env, path);
+    let usage = usage_of(env, path);
     let path = path.to_path_buf();
     let mut notes = Vec::new();
     if !permanent {

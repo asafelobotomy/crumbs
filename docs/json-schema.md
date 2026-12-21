@@ -1487,7 +1487,7 @@ The keys are `protect`, `exclude`, `appimage_dirs`, `project_dirs` (paths; each 
 |---|---|---|
 | `path` | string | The file. |
 | `size` | number | Bytes that removing it gives back. |
-| `size_shared` | number | Bytes a snapshot or copy still holds. |
+| `size_shared` | number | Bytes a snapshot, a copy or another hard link still holds. The list is ordered by the space a file takes, both together. |
 | `kind` | string | `video`, `disk-image`, `vm-disk`, `ai-model`, `app`, `package`, `archive` or `file`. |
 | `drive` | string | The mount point of its drive. |
 | `changed_days`, `unused_days` | number | Days since it changed, and since it was last opened or changed. Drives mounted with `noatime` do not record opening. |
