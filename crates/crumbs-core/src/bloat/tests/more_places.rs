@@ -237,16 +237,15 @@ fn drive_trash_scope_allows_only_entries_of_a_trash_on_a_drive() {
     assert!(!ok(&entry));
     mounts(&t, &[("btrfs", "/"), ("ext4", "/mnt/storage")]);
     assert!(ok(&entry) && ok(&format!("{trash}/info/a.trashinfo")));
-    for bad in [
+    let refused = [
         trash.clone(),
         format!("{trash}/files"),
         format!("{trash}/files/a/deeper"),
         format!("/mnt/storage/.Trash-{}/files/a", uid + 1),
         "/mnt/storage/files/a".into(),
         "/home/user/.local/share/Trash/files/a".into(),
-    ] {
-        assert!(!ok(&bad), "{bad}");
-    }
+    ];
+    assert_eq!(refused.iter().filter(|p| ok(p)).count(), 0);
 }
 
 #[test]
