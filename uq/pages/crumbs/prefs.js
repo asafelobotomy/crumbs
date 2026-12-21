@@ -27,10 +27,10 @@ var KEY_TEXT = {
 var KIND_TEXT = {
     "cache": { icon: "folder-temp", help: "What apps keep to start and load faster. They make it again." },
     "thumbnails": { icon: "image-x-generic", help: "Small previews of your pictures and videos. They are drawn again when needed." },
-    "trash": { icon: "user-trash", help: "What you already threw away. A plain cleanup never empties it." },
+    "trash": { icon: "user-trash", help: "What you already threw away, on every drive. A plain cleanup never empties it." },
     "temp": { icon: "document-open-recent", help: "Your own files left in the temporary folder." },
     "browser-cache": { icon: "internet-web-browser", help: "Pages and pictures your browsers keep. You stay signed in." },
-    "dev-cache": { icon: "applications-development", help: "What Cargo, npm, pip, Gradle and Go downloaded. The next build downloads it again." },
+    "dev-cache": { icon: "applications-development", help: "What Cargo, npm, Bun, pip, Gradle, Go and others downloaded. The next build downloads it again." },
     "flatpak-unused": { icon: "flatpak-discover", help: "Shared parts no Flatpak app of yours uses any more." },
     "appimage-old": { icon: "application-x-executable", help: "Older versions beside a newer one of the same AppImage." },
     "logs": { icon: "text-x-log", help: "Log files your apps have not touched for a while." },
@@ -44,7 +44,7 @@ var KIND_TEXT = {
     "coredumps": { icon: "tools-report-bug", help: "What the system saved when a program crashed." },
     "system-temp": { icon: "document-open-recent", help: "Old files in the system's temporary folders." },
     "flatpak-unused-system": { icon: "flatpak-discover", help: "Shared parts no Flatpak app of any user needs." },
-    "snapshots": { icon: "document-save", help: "Older system snapshots, except the newest ones." }
+    "snapshots": { icon: "document-save", help: "Older Timeshift and snapper snapshots, except the newest ones and those you made yourself." }
 };
 /// Switched off until you say otherwise.
 var OFF_BY_DEFAULT = ["dev-cache", "build-output"];

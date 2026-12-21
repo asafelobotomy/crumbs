@@ -15,7 +15,7 @@ use crate::error::CoreError;
 
 /// Cache folders at the top of a Chromium app's folder: the HTTP cache,
 /// compiled scripts, GPU shader caches, and VS Code's `CachedData`.
-const LEAVES: [&str; 9] = [
+const LEAVES: [&str; 11] = [
     "Cache",
     "Code Cache",
     "GPUCache",
@@ -24,8 +24,34 @@ const LEAVES: [&str; 9] = [
     "DawnWebGPUCache",
     "GrShaderCache",
     "ShaderCache",
+    "GPUPersistentCache",
+    "Shared Dictionary",
     "CachedData",
 ];
+
+/// Where an app keeps its separate browser profiles, each with its own
+/// caches (`Partitions/<name>/Cache`).
+const PARTITIONS: &str = "Partitions";
+
+/// The cache folders of the app at the real path `app`, relative to it.
+fn leaves(app: &Path) -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = LEAVES.iter().map(PathBuf::from).collect();
+    let mut parts: Vec<PathBuf> = fs::symlink_metadata(app.join(PARTITIONS))
+        .is_ok_and(|m| m.is_dir())
+        .then(|| fs::read_dir(app.join(PARTITIONS)).ok())
+        .flatten()
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
+        .map(|e| Path::new(PARTITIONS).join(e.file_name()))
+        .collect();
+    parts.sort();
+    for p in parts {
+        out.extend(LEAVES.iter().map(|l| p.join(l)));
+    }
+    out
+}
 
 pub struct AppCacheScanner;
 
@@ -58,16 +84,16 @@ impl Scanner for AppCacheScanner {
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_default();
             let running = live.uses(&app_dir) || live.uses(&real_app);
-            for leaf in LEAVES {
-                let real = real_app.join(leaf);
+            for leaf in leaves(&real_app) {
+                let real = real_app.join(&leaf);
                 if !fs::symlink_metadata(&real).is_ok_and(|m| m.is_dir()) {
                     continue;
                 }
                 let Some(mut item) = new_item(
                     cx,
                     Category::AppCache,
-                    app_dir.join(leaf),
-                    format!("{name}: {leaf}"),
+                    app_dir.join(&leaf),
+                    format!("{name}: {}", leaf.display()),
                     true,
                 ) else {
                     continue;

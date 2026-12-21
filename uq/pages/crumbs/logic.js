@@ -250,6 +250,7 @@ function categories(scanData) {
                 : "Clean up frees " + size(total - held.size) + ". " + plural(held.count, "item", "items") + " (" + size(held.size) + ") in use or worth a look first."),
             sizeText: sizeText,
             itemsText: plural(items, "item", "items"),
+            shared: number(c.total_shared) || 0,
             how: howText(command, c.category)
         });
     }

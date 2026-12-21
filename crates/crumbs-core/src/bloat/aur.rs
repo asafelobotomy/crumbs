@@ -1,7 +1,8 @@
 //! `aur-build`: the build trees pamac (Manjaro's package manager) keeps in
 //! `<BuildDirectory>/pamac-build-<user>`, one item for the whole tree. pamac
 //! builds an AUR package there and leaves the sources and build output
-//! behind; it rebuilds them when it updates the package. yay's and paru's
+//! behind; it rebuilds them when it updates the package. bindaru's, Bindle's
+//! and your own `makepkg` trees are in [`super::aur_trees`]; yay's and paru's
 //! clones live in `~/.cache` and are listed under `cache`.
 
 use std::fs;
@@ -35,15 +36,15 @@ impl Scanner for AurBuildScanner {
         if cx.env.uid == 0 {
             return Ok(Vec::new());
         }
+        let mut out = super::aur_trees::scan(cx);
         let build_dir = build_directory(cx);
         // Only where the safety scopes allow a user's own tree.
         if !matches!(build_dir.to_str(), Some("/tmp" | "/var/tmp")) {
-            return Ok(Vec::new());
+            return Ok(out);
         }
         let Ok(rd) = fs::read_dir(cx.env.sys_path(&build_dir)) else {
-            return Ok(Vec::new());
+            return Ok(out);
         };
-        let mut out = Vec::new();
         for entry in rd.flatten() {
             let name = entry.file_name();
             if !name.to_string_lossy().starts_with("pamac-build-") {
@@ -72,6 +73,7 @@ impl Scanner for AurBuildScanner {
             let what = if packages == 1 { "package" } else { "packages" };
             let mut item = BloatItem {
                 size_uncompressed: false,
+                size_shared: 0,
                 category: Category::AurBuild,
                 path: Some(path.clone()),
                 label: format!("pamac build trees ({packages} {what})"),

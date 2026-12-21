@@ -45,6 +45,7 @@ fn temp_delete_verified_in_user_temp_scope() {
         let p = PathBuf::from(path);
         BloatItem {
             size_uncompressed: false,
+            size_shared: 0,
             category: Category::Temp,
             size: Some(1),
             fingerprint: Some(fingerprint(&env, &p).unwrap()),

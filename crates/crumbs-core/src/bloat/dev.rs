@@ -8,11 +8,17 @@ use crate::env::Env;
 use crate::error::CoreError;
 
 /// `(tool, path relative to home)`.
-const DEV_CACHES: [(&str, &str); 15] = [
+const DEV_CACHES: [(&str, &str); 23] = [
     ("cargo", ".cargo/registry/cache"),
     ("cargo", ".cargo/registry/src"),
     ("cargo", ".cargo/git/checkouts"),
+    ("cargo", ".cargo/git/db"),
+    ("rustup", ".rustup/downloads"),
+    ("rustup", ".rustup/tmp"),
     ("npm", ".npm/_cacache"),
+    ("bun", ".bun/install/cache"),
+    ("node-gyp", ".node-gyp"),
+    ("yarn", ".yarn/berry/cache"),
     ("pnpm", ".local/share/pnpm/store"),
     ("pnpm", ".cache/pnpm"),
     ("yarn", ".cache/yarn"),
@@ -20,7 +26,9 @@ const DEV_CACHES: [(&str, &str); 15] = [
     ("go", ".cache/go-build"),
     ("go", "go/pkg/mod/cache"),
     ("gradle", ".gradle/caches"),
+    ("gradle", ".gradle/wrapper/dists"),
     ("maven", ".m2/repository"),
+    ("nuget", ".nuget/packages"),
     ("ccache", ".cache/ccache"),
     ("ccache", ".ccache"),
     // GutCheck's shallow copies of GitHub repos you have not cloned; it downloads them again.

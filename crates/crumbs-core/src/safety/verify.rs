@@ -183,6 +183,18 @@ pub(super) fn check_location(
                 }
             }
         }
+        Scope::DriveTrash => {
+            // `<mount>/.Trash-<uid>/files`: real directories all the way.
+            check_parent_chain(env, Path::new("/"), parent, &shown)?;
+            for dir in [Some(parent), parent.parent()].into_iter().flatten() {
+                if validate_private_dir(env, &real_path(env, dir)).is_err() {
+                    return Err(SafetyError::Ineligible(
+                        display_path(env, dir),
+                        "is not a private directory owned by you",
+                    ));
+                }
+            }
+        }
         Scope::System | Scope::SystemTree => check_system_chain(env, parent, &shown)?,
     }
     Ok(path)

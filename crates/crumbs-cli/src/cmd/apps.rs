@@ -338,6 +338,7 @@ mod tests {
             shared: false,
             reason: String::new(),
             size: DiskUsage {
+                shared: 0,
                 bytes,
                 files: 0,
                 errors,

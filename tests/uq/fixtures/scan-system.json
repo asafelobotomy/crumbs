@@ -162,7 +162,7 @@
         "unknown_sizes": 0,
         "error": null,
         "skipped": false,
-        "unavailable": "timeshift not installed"
+        "unavailable": "timeshift or snapper not installed"
       }
     ]
   },

@@ -1,6 +1,7 @@
 //! Sequential disk-usage measurement (allocated size, `st_blocks * 512`).
 
 mod btrfs;
+mod shared;
 
 use std::collections::HashSet;
 use std::fs;
@@ -16,7 +17,14 @@ use crate::mounts::{MountFs, mount_fs};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
 pub struct DiskUsage {
+    /// What removing it frees: space also held by a snapshot or a reflinked
+    /// copy is in `shared` instead.
     pub bytes: u64,
+    /// Bytes whose extents something else holds too (btrfs, XFS), so that
+    /// removing this frees them only once the other goes. Left out of the
+    /// JSON when 0.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub shared: u64,
     pub files: u64,
     pub errors: u64,
     /// `bytes` counts files that btrfs may keep compressed at their
@@ -24,6 +32,10 @@ pub struct DiskUsage {
     /// are none, or when crumbs read their real size (as root).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub uncompressed: bool,
+}
+
+fn is_zero(n: &u64) -> bool {
+    *n == 0
 }
 
 /// Formats a byte count in IEC units with one decimal place.
@@ -69,6 +81,9 @@ pub fn disk_usage(env: &Env, in_system: &Path) -> DiskUsage {
     }
     let compresses = btrfs.then(|| mount.as_ref().is_some_and(MountFs::btrfs_compresses));
     let mut walk = Walk::new(&meta, compresses, None);
+    walk.reflinks = mount
+        .as_ref()
+        .is_some_and(|m| matches!(m.fstype.as_str(), "btrfs" | "xfs"));
     // Without an extent search, a walk cannot fail.
     let _ = walk.run(&start, &meta);
     walk.usage
@@ -106,6 +121,10 @@ struct Walk {
     compresses: Option<bool>,
     /// As root on btrfs: where a regular file's size is read from.
     extents: Option<btrfs::Extents>,
+    /// The filesystem can share extents between files: big files are asked.
+    reflinks: bool,
+    /// Files asked so far, at most [`shared::ASK_LIMIT`].
+    asked: usize,
 }
 
 impl Walk {
@@ -121,6 +140,8 @@ impl Walk {
             usage: DiskUsage::default(),
             compresses,
             extents,
+            reflinks: false,
+            asked: 0,
         }
     }
 
@@ -173,7 +194,17 @@ impl Walk {
                 self.usage.uncompressed = true;
             }
         }
-        self.usage.bytes = self.usage.bytes.saturating_add(blocks);
+        let mut held = 0;
+        if self.reflinks
+            && meta.is_file()
+            && blocks >= shared::ASK_FROM
+            && self.asked < shared::ASK_LIMIT
+        {
+            self.asked += 1;
+            held = shared::shared_bytes(path).unwrap_or(0).min(blocks);
+        }
+        self.usage.shared = self.usage.shared.saturating_add(held);
+        self.usage.bytes = self.usage.bytes.saturating_add(blocks - held);
         Ok(())
     }
 }
@@ -437,6 +468,7 @@ mod tests {
             u,
             DiskUsage {
                 bytes: 0,
+                shared: 0,
                 files: 0,
                 errors: 1,
                 uncompressed: false,

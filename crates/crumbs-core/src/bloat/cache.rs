@@ -4,6 +4,7 @@ use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use super::aur_trees;
 use super::dev::dev_cache_paths;
 use super::{BloatItem, Category, ItemAction, ScanContext, Scanner};
 use crate::error::CoreError;
@@ -42,6 +43,7 @@ pub(super) fn new_item(
     let fp = fingerprint(cx.env, &path).ok()?;
     Some(BloatItem {
         size_uncompressed: false,
+        size_shared: 0,
         category,
         path: Some(path),
         label,
@@ -94,10 +96,13 @@ impl Scanner for CacheScanner {
             .map(|e| e.file_name())
             .collect();
         names.sort();
-        let mut out = Vec::new();
+        let mut out = aur_trees::other_caches(cx, &cache);
         for name in names {
             let lossy = name.to_string_lossy().into_owned();
-            if OTHER_CATEGORIES.contains(&lossy.as_str()) || dev_firsts.contains(&name) {
+            if OTHER_CATEGORIES.contains(&lossy.as_str())
+                || dev_firsts.contains(&name)
+                || aur_trees::builds_in(cx, &cache, &lossy)
+            {
                 continue;
             }
             let Some(mut item) =
@@ -137,6 +142,13 @@ impl Scanner for CacheScanner {
             {
                 item.preselected = false;
                 item.note = Some(format!("in use by {comm} (pid {pid})"));
+            }
+            if lossy == "huggingface" && item.preselected {
+                // Named like a cache, but a model whose repo is gone, or
+                // private, cannot be downloaded again.
+                item.preselected = false;
+                item.rebuildable = false;
+                item.note = Some("AI models: some may not be available to download again".into());
             }
             out.push(item);
         }

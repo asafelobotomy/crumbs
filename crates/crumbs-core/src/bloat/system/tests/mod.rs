@@ -117,4 +117,5 @@ const LISTING: &str = "Mounted /dev/x at /run/timeshift/1/backup\nDevice : /dev/
 
 mod prune;
 mod size_pkg;
+mod snapper;
 mod system_flatpak;

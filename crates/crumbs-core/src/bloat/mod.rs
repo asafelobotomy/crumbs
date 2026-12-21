@@ -4,6 +4,7 @@
 mod app;
 mod appimage;
 mod aur;
+mod aur_trees;
 mod browser;
 mod build;
 mod cache;
@@ -201,6 +202,11 @@ pub struct BloatItem {
     /// JSON when false.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub size_uncompressed: bool,
+    /// Bytes not in `size` because a snapshot or a reflinked copy holds
+    /// them too: they come back only when that goes. Left out of the JSON
+    /// when 0.
+    #[serde(skip_serializing_if = "is_zero_bytes")]
+    pub size_shared: u64,
     pub rebuildable: bool,
     pub preselected: bool,
     pub note: Option<String>,
@@ -242,6 +248,9 @@ pub struct CategoryReport {
     /// out of the JSON when 0.
     #[serde(skip_serializing_if = "is_zero")]
     pub uncompressed_sizes: usize,
+    /// The items' `size_shared`, together; left out of the JSON when 0.
+    #[serde(skip_serializing_if = "is_zero_bytes")]
+    pub total_shared: u64,
     pub error: Option<String>,
     /// Listed but not scanned (a disabled category nobody asked for).
     /// Always false from [`scan_all`]; the CLI sets it.
@@ -250,6 +259,10 @@ pub struct CategoryReport {
     /// The category cannot run here, for example `pacman not installed`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unavailable: Option<String>,
+}
+
+fn is_zero_bytes(n: &u64) -> bool {
+    *n == 0
 }
 
 fn is_zero(n: &usize) -> bool {
@@ -314,6 +327,7 @@ fn scan_with(cx: &ScanContext, scanners: &[Box<dyn Scanner>], which: &[Category]
                 total: 0,
                 unknown_sizes: 0,
                 uncompressed_sizes: 0,
+                total_shared: 0,
                 error,
                 skipped: false,
                 unavailable,
@@ -339,6 +353,7 @@ fn scan_with(cx: &ScanContext, scanners: &[Box<dyn Scanner>], which: &[Category]
         let item = &mut categories[ci].items[ii];
         item.size = Some(usage.bytes);
         item.size_uncompressed = usage.uncompressed;
+        item.size_shared = usage.shared;
     }
 
     for rep in &mut categories {
@@ -352,6 +367,7 @@ fn scan_with(cx: &ScanContext, scanners: &[Box<dyn Scanner>], which: &[Category]
             by_size.then_with(|| a.path.cmp(&b.path))
         });
         rep.total = rep.items.iter().filter_map(|i| i.size).sum();
+        rep.total_shared = rep.items.iter().map(|i| i.size_shared).sum();
         rep.unknown_sizes = rep.items.iter().filter(|i| i.size.is_none()).count();
         rep.uncompressed_sizes = rep.items.iter().filter(|i| i.size_uncompressed).count();
     }

@@ -240,6 +240,7 @@ fn scope_serde_is_kebab_case_and_defaults_to_home() {
         (Scope::Home, "\"home\""),
         (Scope::UserTemp, "\"user-temp\""),
         (Scope::HomeTrash, "\"home-trash\""),
+        (Scope::DriveTrash, "\"drive-trash\""),
     ] {
         assert_eq!(serde_json::to_string(&scope).unwrap(), text);
         assert_eq!(serde_json::from_str::<Scope>(text).unwrap(), scope);

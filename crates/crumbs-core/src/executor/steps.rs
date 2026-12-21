@@ -120,8 +120,8 @@ pub(super) fn run_command(
 }
 
 /// A `UserTemp` target that is a package manager's build tree rather
-/// than a temporary file: a direct child of `/var/tmp` (only `aur-build`
-/// plans those). In `/tmp`, even a `pamac-build-*` entry keeps temp's
+/// than a temporary file, or libguestfs's appliance: a direct child of
+/// `/var/tmp` (only `aur-build` and that one `temp` item plan those). In `/tmp`, even a `pamac-build-*` entry keeps temp's
 /// staleness re-check.
 pub(super) fn is_build_tree(path: &Path) -> bool {
     path.parent() == Some(Path::new("/var/tmp"))
@@ -155,7 +155,11 @@ pub(super) fn recheck_scope(
         // re-checked in `privileged_step`, and no other action has this
         // scope. Kept so the rule holds whoever calls this.
         Scope::SystemTree => recheck_system_tree(env, checks, path).map(drop),
-        Scope::Home | Scope::HomeTrash | Scope::HomeTrashRoot | Scope::System => Ok(()),
+        Scope::Home
+        | Scope::HomeTrash
+        | Scope::HomeTrashRoot
+        | Scope::DriveTrash
+        | Scope::System => Ok(()),
     }
 }
 

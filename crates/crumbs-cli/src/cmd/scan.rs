@@ -62,6 +62,7 @@ fn skipped(category: Category) -> CategoryReport {
         total: 0,
         unknown_sizes: 0,
         uncompressed_sizes: 0,
+        total_shared: 0,
         error: None,
         skipped: true,
         unavailable: None,
@@ -248,6 +249,14 @@ fn print_human(report: &ScanReport, details: bool) -> anyhow::Result<()> {
     if uncompressed {
         writeln!(out, "note: {UNCOMPRESSED_NOTE}")?;
     }
+    let shared: u64 = report.categories.iter().map(|r| r.total_shared).sum();
+    if shared > 0 {
+        writeln!(
+            out,
+            "note: another {} is also held by snapshots or copies, and comes back only when those go",
+            fmt_size(shared)
+        )?;
+    }
     Ok(())
 }
 
@@ -265,6 +274,12 @@ fn item_line(i: &BloatItem) -> String {
         size
     };
     let mut s = format!("{size}  {}", sanitise(&i.label));
+    if i.size_shared > 0 {
+        s.push_str(&format!(
+            "  (+{} held by snapshots or copies)",
+            fmt_size(i.size_shared)
+        ));
+    }
     if let Some(n) = &i.note {
         s.push_str("  ");
         s.push_str(&sanitise(n));

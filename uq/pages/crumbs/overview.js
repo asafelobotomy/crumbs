@@ -112,11 +112,16 @@ function itemRows(category, items) {
             name: clip(typeof it.label === "string" && it.label !== "" ? it.label : it.path, 120),
             where: path !== null ? clip(homeShort(path), 300) : "",
             sizeText: size(it.size),
-            note: typeof it.note === "string" ? clip(it.note, 200) : "",
+            note: [typeof it.note === "string" ? clip(it.note, 200) : "", sharedText(it.size_shared)].filter(t => t !== "").join(" · "),
             command: command
         });
     }
     return { rows: rows, more: list.length > rows.length ? "and " + (list.length - rows.length) + " more" : "" };
+}
+
+/// What a snapshot or a copy still holds, which cleaning up does not free yet, or "".
+function sharedText(bytes) {
+    return number(bytes) !== null && bytes > 0 ? size(bytes) + " more stays taken until older snapshots go" : "";
 }
 
 /// "/home/me/x" as "~/x".

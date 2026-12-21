@@ -216,6 +216,7 @@ fn check_trash(t: &FixtureTree, items: &[BloatItem]) {
 mod app_thumbnails;
 mod cache_aur;
 mod flatpak_temp;
+mod more_places;
 mod sizes;
 mod temp_trash;
 mod trash_root;

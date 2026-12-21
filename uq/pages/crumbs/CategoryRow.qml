@@ -6,6 +6,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.uq.settings
+import "overview.js" as Overview
 import "prefs.js" as Prefs
 
 QQC2.Frame {
@@ -53,7 +54,7 @@ QQC2.Frame {
                     Layout.fillWidth: true
                 }
                 UqLabel {
-                    text: row.item.heldText
+                    text: [row.item.heldText, Overview.sharedText(row.item.shared)].filter(t => t !== "").join(" ")
                     visible: text !== "" && !row.off
                     wrapMode: Text.Wrap
                     opacity: 0.7

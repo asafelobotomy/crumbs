@@ -36,7 +36,7 @@ impl Scanner for PkgCacheScanner {
                 vec!["-Sc".into(), "--noconfirm".into()],
             );
             item.rebuildable = true;
-            return Ok(vec![item]);
+            return Ok(std::iter::once(item).chain(stale_downloads(cx)).collect());
         };
         let keep = cx.cfg.pkg_cache_keep;
         let pruned = paccache_saved(cx, &paccache, &format!("-dk{keep}"))?;
@@ -68,8 +68,66 @@ impl Scanner for PkgCacheScanner {
             item.rebuildable = true;
             items.push(item);
         }
+        items.extend(stale_downloads(cx));
         Ok(items)
     }
+}
+
+/// pacman's package cache, where it also downloads.
+const PACMAN_CACHE: &str = "/var/cache/pacman/pkg";
+
+/// The root step, run as `sh -c CLEAN_DOWNLOADS crumbs-downloads`: deletes
+/// the `download-XXXXXX` folders an interrupted pacman left. pacman makes a
+/// new one per run and holds its database lock meanwhile, so with the lock
+/// there nothing is touched.
+pub const CLEAN_DOWNLOADS: &str = r#"cd -P /var/cache/pacman/pkg || exit 1
+[ "$(pwd -P)" = /var/cache/pacman/pkg ] || { echo "crumbs: unexpected package cache" >&2; exit 1; }
+[ ! -e /var/lib/pacman/db.lck ] || { echo "crumbs: pacman is running; nothing deleted" >&2; exit 1; }
+for d in download-??????; do
+  [ -d "$d" ] && [ ! -L "$d" ] || continue
+  rm -rf --one-file-system -- "./$d" || exit 1
+done
+"#;
+
+/// Folders of interrupted downloads. Only root can look inside, so their
+/// size is not known.
+fn stale_downloads(cx: &ScanContext) -> Option<BloatItem> {
+    let count = std::fs::read_dir(cx.env.sys(PACMAN_CACHE))
+        .ok()?
+        .flatten()
+        .filter(|e| {
+            let name = e.file_name();
+            let name = name.to_string_lossy();
+            name.strip_prefix("download-")
+                .is_some_and(|rest| rest.chars().count() == 6)
+                && e.file_type().is_ok_and(|t| t.is_dir())
+        })
+        .count();
+    if count == 0 {
+        return None;
+    }
+    let mut item = privileged_item(
+        Category::PkgCache,
+        if count == 1 {
+            "1 interrupted pacman download".into()
+        } else {
+            format!("{count} interrupted pacman downloads")
+        },
+        None,
+        Some("only root can see their size".into()),
+        "sh",
+        vec![
+            "-c".into(),
+            CLEAN_DOWNLOADS.into(),
+            "crumbs-downloads".into(),
+        ],
+    );
+    item.rebuildable = true;
+    if cx.env.sys("/var/lib/pacman/db.lck").exists() {
+        item.preselected = false;
+        item.note = Some("pacman is running".into());
+    }
+    Some(item)
 }
 
 /// What a `paccache` dry run (`-d...`) would free; `None` when there is

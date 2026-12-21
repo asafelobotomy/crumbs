@@ -31,6 +31,7 @@ fn needs_root_only_for_folders_you_do_not_own() {
 fn trash_root_item_plans_a_root_delete_and_a_user_info_delete() {
     let item = BloatItem {
         size_uncompressed: false,
+        size_shared: 0,
         category: Category::Trash,
         path: Some("/home/user/.local/share/Trash/files/paru".into()),
         label: "~/.cache/paru".into(),
