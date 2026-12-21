@@ -290,7 +290,10 @@ fn snapshots_offers_timeshift_pruning() {
 fn snapshots_unavailable_without_timeshift_setup() {
     let t = FixtureTree::new();
     let rep = scan(&t, &FakeRunner::new(), Category::Snapshots);
-    assert_eq!(rep.unavailable.as_deref(), Some("timeshift not installed"));
+    assert_eq!(
+        rep.unavailable.as_deref(),
+        Some("timeshift or snapper not installed")
+    );
     // Installed but never set up: nothing to prune.
     t.write_exec("usr/bin/timeshift", b"#!/bin/sh\n");
     let rep = scan(&t, &FakeRunner::new(), Category::Snapshots);

@@ -56,6 +56,7 @@ impl Scanner for CoredumpsScanner {
             };
             items.push(BloatItem {
                 size_uncompressed: false,
+                size_shared: 0,
                 category: Category::Coredumps,
                 path: Some(path),
                 label: name.to_string_lossy().into_owned(),

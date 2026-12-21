@@ -52,6 +52,34 @@ pub fn mounts_at_or_below(env: &Env, in_system: &Path) -> Result<Vec<PathBuf>, C
     Ok(found)
 }
 
+/// Filesystems of disks you keep files on.
+const DRIVE_TYPES: [&str; 14] = [
+    "btrfs", "ext2", "ext3", "ext4", "xfs", "f2fs", "bcachefs", "zfs", "jfs", "vfat", "exfat",
+    "ntfs", "ntfs3", "fuseblk",
+];
+
+/// The in-system mount points of the mounted drives other than `/`, each
+/// once, in mountinfo order. Network and virtual filesystems are left out.
+/// Empty when mountinfo cannot be read.
+pub(crate) fn drive_mounts(env: &Env) -> Vec<PathBuf> {
+    let data = fs::read(env.sys("/proc/self/mountinfo")).unwrap_or_default();
+    let mut out: Vec<PathBuf> = Vec::new();
+    for line in data.split(|b| *b == b'\n').filter(|l| !l.is_empty()) {
+        let text = String::from_utf8_lossy(line);
+        let mut after = text.split(' ').skip_while(|f| *f != "-").skip(1);
+        if !after.next().is_some_and(|t| DRIVE_TYPES.contains(&t)) {
+            continue;
+        }
+        let Some(mount) = parse_mount_point(line).map(|m| env.unsys(&m)) else {
+            continue;
+        };
+        if mount != Path::new("/") && is_canonical(&mount) && !out.contains(&mount) {
+            out.push(mount);
+        }
+    }
+    out
+}
+
 /// The filesystem of the mount holding the in-system path `in_system`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct MountFs {

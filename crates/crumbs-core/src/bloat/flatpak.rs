@@ -48,6 +48,7 @@ impl Scanner for FlatpakUnusedScanner {
         };
         Ok(vec![BloatItem {
             size_uncompressed: false,
+            size_shared: 0,
             category: Category::FlatpakUnused,
             path: None,
             label,

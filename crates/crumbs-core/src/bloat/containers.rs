@@ -110,6 +110,7 @@ fn command_item(
 ) -> BloatItem {
     BloatItem {
         size_uncompressed: false,
+        size_shared: 0,
         category: Category::Containers,
         path: None,
         label,

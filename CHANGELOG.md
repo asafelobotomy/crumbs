@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.0
+
+- **Old snapper snapshots can be cleaned up,** not only Timeshift's. `snapshots` keeps the newest `snapshots_keep` of each snapper configuration, and never deletes one you made by hand, one marked important, the one in use, the default, or one your boot menu can start. As before, only when you ask for it by name.
+- **"Freed" is what the disk gets back.** On btrfs and XFS, space that a snapshot or a copy still holds is no longer counted in an item's size. It is named separately, in the terminal, in the JSON (`size_shared`, `total_shared`) and on the Settings page.
+- **The trash on every drive.** `trash` also lists what you threw away on other mounted drives (`.Trash-<uid>`).
+- **Package build folders.** `aur-build` lists what bindaru and Bindle built packages from, one package at a time, and `src`, `pkg` and old packages in `~/aur`. Bindle's copy of the Arch installer, kept for a factory restore, is held back.
+- **More caches:** rustup, bun, node-gyp, Yarn, NuGet and Gradle's own downloads, Cargo's git copies, each separate profile of an app built on a browser, the folders an interrupted pacman download leaves, and the system libguestfs keeps to look inside virtual disks.
+- **AI models from Hugging Face are held back.** They sit in `~/.cache`, but a model that has been taken down cannot be downloaded again.
+
 ## 0.9.7
 
 - **The Preferences tab shows what crumBS really does.** Empty folder lists name the built-in folders crumBS looks in, every kind of file says what it is and how much space it holds, system kinds have switches of their own, and a value you changed has a button that says what it goes back to. "Reset all" puts everything back at once.

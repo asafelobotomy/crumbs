@@ -139,6 +139,7 @@ test("itemRows: what is in a category, and what can be cleaned one by one", () =
     { path: "/home/u/.cache/Brave", name: "Brave", where: "~/.cache/Brave", sizeText: "2.0 kB", note: "running", command: "item-for-good" },
     { path: null, name: "image x", where: "", sizeText: "—", note: "", command: null },
   ]);
+  assert.equal(L.itemRows("cache", [{ label: "x", path: "/home/u/x", size: 1, size_shared: 2000, note: "in use" }]).rows[0].note, "in use · 2.0 kB more stays taken until older snapshots go");
   assert.equal(L.itemRows("logs", [{ label: "x", path: "/home/u/x" }]).rows[0].command, "item-trash");
   assert.equal(L.itemRows("journal", [{ label: "x", path: "/var/log/journal" }]).rows[0].command, null, "system items only go with their kind");
   assert.equal(L.itemRows("cache", Array.from({ length: 50 }, (_, i) => ({ label: `${i}`, path: `/a/${i}` }))).more, "and 10 more");

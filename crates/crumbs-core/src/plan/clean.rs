@@ -131,7 +131,10 @@ pub fn build_clean_plan(
     if actions.iter().any(|a| a.scope == Scope::UserTemp) {
         notes.push(NOTE_PERMANENT_TEMP.into());
     }
-    if actions.iter().any(|a| a.scope == Scope::HomeTrash) {
+    if actions
+        .iter()
+        .any(|a| matches!(a.scope, Scope::HomeTrash | Scope::DriveTrash))
+    {
         notes.push(NOTE_PERMANENT_TRASH.into());
     }
     if actions.iter().any(|a| a.scope == Scope::HomeTrashRoot) {
@@ -139,6 +142,13 @@ pub fn build_clean_plan(
     }
     if items.iter().any(|i| i.size_uncompressed) {
         notes.push(NOTE_UNCOMPRESSED.into());
+    }
+    let held: u64 = items.iter().map(|i| i.size_shared).sum();
+    if held > 0 {
+        notes.push(format!(
+            "another {} is also held by snapshots or copies, and comes back only when those go",
+            crate::size::fmt_size(held)
+        ));
     }
     let total_size = actions.iter().map(|a| a.size).sum();
     Ok(Plan {

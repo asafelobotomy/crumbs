@@ -65,6 +65,7 @@ pub(super) fn privileged_item(
 ) -> BloatItem {
     BloatItem {
         size_uncompressed: false,
+        size_shared: 0,
         category,
         path: None,
         label,

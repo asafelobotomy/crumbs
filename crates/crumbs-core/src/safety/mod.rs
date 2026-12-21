@@ -40,6 +40,10 @@ pub enum Scope {
     /// that cannot be read): deleted with root rights, from inside the
     /// verified `Trash/files`, with the same checks as `HomeTrash`.
     HomeTrashRoot,
+    /// A direct child of `files` or `info` in `<mount>/.Trash-<uid>`, your
+    /// trash on another drive, with that folder and both of them private to
+    /// you and every directory above it a real one.
+    DriveTrash,
     /// A root-owned system file, deleted with root rights (coredumps only
     /// in M4): a direct child regular file of `/var/lib/systemd/coredump`
     /// named `core.*`, with every directory from `/` down to that one a
@@ -289,7 +293,7 @@ pub fn is_allowed_target(env: &Env, cfg: &Config, scope: Scope, in_system: &Path
     };
     match scope {
         Scope::Home => is_allowed_user_target_by(env, cfg, &protected, &path),
-        Scope::UserTemp | Scope::HomeTrash | Scope::HomeTrashRoot => {
+        Scope::UserTemp | Scope::HomeTrash | Scope::HomeTrashRoot | Scope::DriveTrash => {
             let home = env.unsys(&env.home);
             // `/tmp` children never reach into home, whatever `HOME` is.
             let in_root = path
@@ -319,6 +323,15 @@ pub fn is_allowed_target(env: &Env, cfg: &Config, scope: Scope, in_system: &Path
     }
 }
 
+/// Where your trash is on each mounted drive, whether or not it exists:
+/// `<mount>/.Trash-<uid>` (freedesktop.org trash specification).
+pub(crate) fn drive_trashes(env: &Env) -> Vec<PathBuf> {
+    crate::mounts::drive_mounts(env)
+        .into_iter()
+        .map(|m| m.join(format!(".Trash-{}", env.uid)))
+        .collect()
+}
+
 /// The in-system directories whose direct children `scope` allows. Empty
 /// for `Home`, whose targets may lie anywhere below home.
 fn scope_roots(env: &Env, scope: Scope) -> Vec<PathBuf> {
@@ -338,6 +351,10 @@ fn scope_roots(env: &Env, scope: Scope) -> Vec<PathBuf> {
             }
             vec![trash.join("files"), trash.join("info")]
         }
+        Scope::DriveTrash => drive_trashes(env)
+            .into_iter()
+            .flat_map(|t| [t.join("files"), t.join("info")])
+            .collect(),
         Scope::System => vec![PathBuf::from(COREDUMP_DIR)],
         Scope::SystemTree => vec![PathBuf::from("/etc"), PathBuf::from("/opt")],
     }

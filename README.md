@@ -46,15 +46,15 @@ cargo build --release
 |---|---|---|
 | `cache` | one item per app in `~/.cache` | yes |
 | `thumbnails` | `~/.cache/thumbnails` | yes |
-| `trash` | the entries in your home trash (`~/.local/share/Trash`) | yes, but only emptied when named |
+| `trash` | the entries in your home trash (`~/.local/share/Trash`) and in your trash on every other mounted drive (`.Trash-<uid>`) | yes, but only emptied when named |
 | `temp` | your own old files in `/tmp` | yes |
 | `browser-cache` | cache folders of Firefox, Chromium, Chrome, Brave and others, native and Flatpak | yes |
-| `dev-cache` | build-tool caches (cargo, npm, pip, go, gradle, ...) that the tool recreates | no |
+| `dev-cache` | build-tool caches (cargo, rustup, npm, bun, pip, go, gradle, nuget, ...) that the tool recreates | no |
 | `flatpak-unused` | Flatpak runtimes no installed app uses, as Flatpak itself counts them (listed by name, or not at all when there are none) | yes, but only runs when named |
 | `appimage-old` | superseded AppImage versions (the newest, any version a launcher points at and any running one are kept) | yes |
 | `logs` | old `.log` files under `~/.local/state` | yes |
-| `aur-build` | pamac's build trees (`pamac-build-<you>` in its `BuildDirectory`, `/var/tmp` by default), one item, deleted permanently; pamac rebuilds a package when it updates it | yes |
-| `app-cache` | the Chromium caches of Electron and other Chromium-based apps in `~/.config/<app>` (Discord, VS Code, Cursor, Slack, Claude, ...): `Cache`, `Code Cache`, `GPUCache`, the `Dawn`/`Gr`/`Shader` caches and VS Code's `CachedData`, never their settings or site data | yes |
+| `aur-build` | pamac's build trees (`pamac-build-<you>` in its `BuildDirectory`, `/var/tmp` by default), one item; what bindaru and Bindle build packages from in `~/.cache`, one item per package; and `src`, `pkg` and built packages in `~/aur/<package>`. Deleted permanently; they are built again when a package updates. Built packages and folders changed in the last `build_age_days` are held back | yes |
+| `app-cache` | the Chromium caches of Electron and other Chromium-based apps in `~/.config/<app>` (Discord, VS Code, Cursor, Slack, Claude, ...): `Cache`, `Code Cache`, `GPUCache`, the `Dawn`/`Gr`/`Shader` caches and VS Code's `CachedData`, also of each separate profile in `Partitions`, never their settings or site data | yes |
 | `containers` | podman's and Docker's untagged images (one item per engine, `<engine> image prune -f`) and unused volumes (one item each, `<engine> volume rm <name>`, never preselected: a volume can hold data) | yes |
 | `build-output` | build folders in your git projects that git ignores: Cargo's `target`, `node_modules` and web bundler caches, Gradle's and CMake's `build`, a project's `.gradle`, electron-builder's `dist`, Godot's `.godot`, Python `.venv`s | no |
 
@@ -72,15 +72,17 @@ An item whose app is running (a cache, a browser cache, an old AppImage) is list
 
 | Name | What it is | Runs by default with `clean --system` |
 |---|---|---|
-| `pkg-cache` | old package versions in pacman's cache (`paccache -rk<pkg_cache_keep>`; without `paccache`, `pacman -Sc`, which also drops unused sync databases), and every cached version of packages no longer installed (`paccache -ruk0`) | yes |
+| `pkg-cache` | old package versions in pacman's cache (`paccache -rk<pkg_cache_keep>`; without `paccache`, `pacman -Sc`, which also drops unused sync databases), every cached version of packages no longer installed (`paccache -ruk0`), and the `download-XXXXXX` folders of interrupted downloads (never while pacman runs) | yes |
 | `orphan-pkgs` | packages installed as dependencies that nothing needs (`pacman -Qdtq`), removed as the exact closure `pacman -Rs --print` showed | no: only when named |
 | `journal` | the systemd journal, vacuumed to `journal_max` when it is larger | yes |
 | `coredumps` | `core.*` files in `/var/lib/systemd/coredump` | yes |
 | `system-temp` | `systemd-tmpfiles --clean --prefix=/tmp --prefix=/var/tmp`: stale files by the tmpfiles.d age rules, size unknown | yes |
 | `flatpak-unused-system` | Flatpak runtimes no app uses, in the system installation (size decided by Flatpak) | no: only when named |
-| `snapshots` | Timeshift snapshots beyond the newest `snapshots_keep` (3), oldest first | no: only when named |
+| `snapshots` | Timeshift and snapper snapshots beyond the newest `snapshots_keep` (3), oldest first | no: only when named |
 
-The three opt-in categories are never run by a plain `crumbs clean --system`; name them (`crumbs clean orphan-pkgs`) or tick them with `-i`. Timeshift lists its snapshots only to root, and a scan never asks for administrator rights, so `snapshots` shows one item with no count or size. When cleaned, its root step asks Timeshift for the list, checks that every name is Timeshift's `YYYY-MM-DD_HH-MM-SS` before deleting any (an unexpected name stops it with nothing deleted), and deletes all but the newest `snapshots_keep` with `timeshift --delete`. The preview's `as root:` line, and the command to run by hand when no administrator rights are available, show the script as `$'...'` with `\n` for each line break: one line, and pasted into bash or zsh it is the exact script. A category whose tool is missing (no pacman, no journalctl, no coredump directory) is shown as `unavailable (<reason>)`, which is not an error.
+**Space held by snapshots.** On btrfs and XFS, deleting a file that a snapshot also holds frees nothing yet. `scan` and `clean` leave that space out of an item's size and name it separately (`another 1.2 GiB is also held by snapshots or copies`), so `freed` is what the disk really gets back.
+
+The three opt-in categories are never run by a plain `crumbs clean --system`; name them (`crumbs clean orphan-pkgs`) or tick them with `-i`. Timeshift and snapper list their snapshots only to root, and a scan never asks for administrator rights, so `snapshots` shows one item for each with no count or size. For snapper, a before-and-after pair counts as one, and crumBS never deletes a snapshot you made by hand, one marked important, the one in use or the default, or one your boot menu can start. For Timeshift, when cleaned, its root step asks Timeshift for the list, checks that every name is Timeshift's `YYYY-MM-DD_HH-MM-SS` before deleting any (an unexpected name stops it with nothing deleted), and deletes all but the newest `snapshots_keep` with `timeshift --delete`. The preview's `as root:` line, and the command to run by hand when no administrator rights are available, show the script as `$'...'` with `\n` for each line break: one line, and pasted into bash or zsh it is the exact script. A category whose tool is missing (no pacman, no journalctl, no coredump directory) is shown as `unavailable (<reason>)`, which is not an error.
 
 System cleanup is never moved to the trash: the commands run as root and cannot be undone, and the preview says so. Example (a throwaway test tree):
 
@@ -245,7 +247,7 @@ Optional keys in `~/.config/crumbs/config.toml`:
 - `temp_age_days = 7`: how many days a file in `/tmp` must have gone unmodified and unchanged to be listed under `temp`. The later of its modification and change times counts (and for a folder, of everything in it), so files just unpacked from an archive with old dates are not old.
 - `log_age_days = 14`: the same for `logs`.
 - `build_age_days = 7`: how many days a build folder must have gone unchanged for `build-output` to preselect it.
-- `snapshots_keep = 3`: how many of the newest Timeshift snapshots `snapshots` keeps.
+- `snapshots_keep = 3`: how many of the newest Timeshift or snapper snapshots `snapshots` keeps (for snapper, in each configuration).
 
 These must be at least 1; a smaller value is replaced by 1 with a warning (`config.toml: temp_age_days must be at least 1; using 1`).
 

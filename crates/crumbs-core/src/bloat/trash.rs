@@ -1,17 +1,18 @@
-//! `trash`: emptying the home trash, one item per trashed entry.
+//! `trash`: emptying your trash, in the home folder and on every mounted
+//! drive, one item per trashed entry.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::io::Read;
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
-use std::os::unix::fs::OpenOptionsExt;
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
 use super::{BloatItem, Category, ItemAction, ScanContext, Scanner};
 use crate::env::display_path;
 use crate::error::CoreError;
-use crate::safety::{Fingerprint, Scope, fingerprint, is_allowed_target};
+use crate::safety::{Fingerprint, Scope, drive_trashes, fingerprint, is_allowed_target};
 use crate::trash::validate_private_dir;
 
 const INFO_SUFFIX: &[u8] = b".trashinfo";
@@ -50,14 +51,18 @@ fn original_path(info_real: &Path) -> Option<PathBuf> {
 }
 
 /// `(in-system path, fingerprint)` when the path exists, is an allowed
-/// home-trash target and can be fingerprinted. `Err(())` when it exists
+/// target of `scope` and can be fingerprinted. `Err(())` when it exists
 /// but fails a check.
-fn checked(cx: &ScanContext, real: &Path) -> Result<Option<(PathBuf, Fingerprint)>, ()> {
+fn checked(
+    cx: &ScanContext,
+    scope: Scope,
+    real: &Path,
+) -> Result<Option<(PathBuf, Fingerprint)>, ()> {
     if fs::symlink_metadata(real).is_err() {
         return Ok(None);
     }
     let path = cx.env.unsys(real);
-    if !is_allowed_target(cx.env, cx.cfg, Scope::HomeTrash, &path) {
+    if !is_allowed_target(cx.env, cx.cfg, scope, &path) {
         return Err(());
     }
     let fp = fingerprint(cx.env, &path).map_err(|_| ())?;
@@ -69,7 +74,6 @@ fn checked(cx: &ScanContext, real: &Path) -> Result<Option<(PathBuf, Fingerprint
 /// not looked at (a folder you own lets you remove what is in it), nor
 /// symlinks, nor anything on another filesystem. Stops at the first one.
 pub(crate) fn needs_root(real: &Path, uid: u32) -> bool {
-    use std::os::unix::fs::MetadataExt;
     let Ok(top) = fs::symlink_metadata(real) else {
         return false;
     };
@@ -117,82 +121,118 @@ impl Scanner for TrashScanner {
 
     fn scan(&self, cx: &ScanContext) -> Result<Vec<BloatItem>, CoreError> {
         let trash = cx.env.data_home.join("Trash");
-        if matches!(fs::symlink_metadata(&trash), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
-        {
-            return Ok(Vec::new());
-        }
-        let files = trash.join("files");
-        let info = trash.join("info");
-        for dir in [&trash, &files, &info] {
-            validate_private_dir(cx.env, dir)?;
-        }
-
-        let mut names: BTreeSet<OsString> = BTreeSet::new();
-        for entry in fs::read_dir(&files).map_err(|e| io_err(&files, e))? {
-            names.insert(entry.map_err(|e| io_err(&files, e))?.file_name());
-        }
-        for entry in fs::read_dir(&info).map_err(|e| io_err(&info, e))? {
-            let name = entry.map_err(|e| io_err(&info, e))?.file_name();
-            if let Some(stem) = name.as_bytes().strip_suffix(INFO_SUFFIX)
-                && !stem.is_empty()
-            {
-                names.insert(OsStr::from_bytes(stem).to_os_string());
-            }
-        }
-
+        let there = |p: &Path| !matches!(fs::symlink_metadata(p), Err(e) if e.kind() == std::io::ErrorKind::NotFound);
         let mut out = Vec::new();
-        for name in names {
-            let file_real = files.join(&name);
-            let info_real = info_file(&info, &name);
-            let (Ok(file), Ok(meta)) = (checked(cx, &file_real), checked(cx, &info_real)) else {
+        if there(&trash) {
+            out = entries(cx, &trash, None)?;
+        }
+        // One drive can be mounted in several places: its trash counts once.
+        let mut seen: HashSet<(u64, u64)> = HashSet::new();
+        for dir in drive_trashes(cx.env) {
+            let real = cx.env.sys_path(&dir);
+            if fs::symlink_metadata(&real).is_ok_and(|m| !seen.insert((m.dev(), m.ino()))) {
                 continue;
-            };
-            let info_only = file.is_none();
-            // A folder you cannot empty (root's, from a build run as root):
-            // only root can delete it.
-            let scope = if !info_only && needs_root(&file_real, cx.env.uid) {
-                Scope::HomeTrashRoot
-            } else {
-                Scope::HomeTrash
-            };
-            let (path, fp, extra_paths) = match (file, meta) {
-                (Some((p, fp)), Some(extra)) => (p, fp, vec![extra]),
-                (Some((p, fp)), None) | (None, Some((p, fp))) => (p, fp, Vec::new()),
-                (None, None) => continue,
-            };
-            let original = original_path(&info_real).map(|orig| {
-                if orig.is_absolute() {
-                    display_path(cx.env, &orig)
-                } else {
-                    orig.to_string_lossy().into_owned()
-                }
-            });
-            let label = match (original, info_only) {
-                (Some(orig), false) => orig,
-                (Some(orig), true) => format!("{orig} (trash info only)"),
-                (None, true) => format!("{} (trash info only)", name.to_string_lossy()),
-                (None, false) => format!("{} (no trash info)", name.to_string_lossy()),
-            };
-            out.push(BloatItem {
-                size_uncompressed: false,
-                category: Category::Trash,
-                path: Some(path),
-                label,
-                size: None,
-                rebuildable: false,
-                // Emptying the trash cannot be undone: opt-in, by naming
-                // the category or ticking it with `-i`.
-                preselected: false,
-                note: None,
-                action: ItemAction::Delete,
-                scope,
-                fingerprint: Some(fp),
-                extra_paths,
-                app_id: None,
-            });
+            }
+            // One that is not private to you (or half made) is left alone.
+            if there(&real)
+                && let Ok(more) = entries(cx, &real, dir.parent())
+            {
+                out.extend(more);
+            }
         }
         Ok(out)
     }
+}
+
+/// The entries of the trash at the real path `trash`: the home trash, or
+/// the one on the drive mounted at `drive` (in-system).
+fn entries(
+    cx: &ScanContext,
+    trash: &Path,
+    drive: Option<&Path>,
+) -> Result<Vec<BloatItem>, CoreError> {
+    let base = if drive.is_some() {
+        Scope::DriveTrash
+    } else {
+        Scope::HomeTrash
+    };
+    let files = trash.join("files");
+    let info = trash.join("info");
+    for dir in [trash, &files, &info] {
+        validate_private_dir(cx.env, dir)?;
+    }
+
+    let mut names: BTreeSet<OsString> = BTreeSet::new();
+    for entry in fs::read_dir(&files).map_err(|e| io_err(&files, e))? {
+        names.insert(entry.map_err(|e| io_err(&files, e))?.file_name());
+    }
+    for entry in fs::read_dir(&info).map_err(|e| io_err(&info, e))? {
+        let name = entry.map_err(|e| io_err(&info, e))?.file_name();
+        if let Some(stem) = name.as_bytes().strip_suffix(INFO_SUFFIX)
+            && !stem.is_empty()
+        {
+            names.insert(OsStr::from_bytes(stem).to_os_string());
+        }
+    }
+
+    let mut out = Vec::new();
+    for name in names {
+        let file_real = files.join(&name);
+        let info_real = info_file(&info, &name);
+        let (Ok(file), Ok(meta)) = (checked(cx, base, &file_real), checked(cx, base, &info_real))
+        else {
+            continue;
+        };
+        let info_only = file.is_none();
+        // A folder you cannot empty (root's, from a build run as root):
+        // only root can delete it.
+        let rooted = !info_only && needs_root(&file_real, cx.env.uid);
+        let scope = if rooted && drive.is_none() {
+            Scope::HomeTrashRoot
+        } else {
+            base
+        };
+        let (path, fp, extra_paths) = match (file, meta) {
+            (Some((p, fp)), Some(extra)) => (p, fp, vec![extra]),
+            (Some((p, fp)), None) | (None, Some((p, fp))) => (p, fp, Vec::new()),
+            (None, None) => continue,
+        };
+        let original = original_path(&info_real).map(|orig| {
+            // On a drive the path is relative to where it is mounted.
+            let orig = drive.map_or(orig.clone(), |d| d.join(&orig));
+            if orig.is_absolute() {
+                display_path(cx.env, &orig)
+            } else {
+                orig.to_string_lossy().into_owned()
+            }
+        });
+        let label = match (original, info_only) {
+            (Some(orig), false) => orig,
+            (Some(orig), true) => format!("{orig} (trash info only)"),
+            (None, true) => format!("{} (trash info only)", name.to_string_lossy()),
+            (None, false) => format!("{} (no trash info)", name.to_string_lossy()),
+        };
+        out.push(BloatItem {
+            size_uncompressed: false,
+            size_shared: 0,
+            category: Category::Trash,
+            path: Some(path),
+            label,
+            size: None,
+            rebuildable: false,
+            // Emptying the trash cannot be undone: opt-in, by naming
+            // the category or ticking it with `-i`.
+            preselected: false,
+            note: (rooted && drive.is_some())
+                .then(|| "holds folders owned by root, which only root can delete".into()),
+            action: ItemAction::Delete,
+            scope,
+            fingerprint: Some(fp),
+            extra_paths,
+            app_id: None,
+        });
+    }
+    Ok(out)
 }
 
 #[cfg(test)]

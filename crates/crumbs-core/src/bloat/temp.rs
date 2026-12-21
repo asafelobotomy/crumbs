@@ -14,6 +14,7 @@ use super::{BloatItem, Category, ItemAction, ScanContext, Scanner};
 use crate::config::Config;
 use crate::env::{Env, display_path};
 use crate::error::CoreError;
+use crate::executor::{process_using, process_working_in};
 use crate::safety::{Scope, fingerprint, is_allowed_target, is_safe_tmp};
 
 /// Name prefixes of live session and service entries (Review Focus #2,
@@ -322,6 +323,7 @@ impl Scanner for TempScanner {
             };
             out.push(BloatItem {
                 size_uncompressed: false,
+                size_shared: 0,
                 category: Category::Temp,
                 label: display_path(cx.env, &path),
                 path: Some(path),
@@ -336,8 +338,43 @@ impl Scanner for TempScanner {
                 app_id: None,
             });
         }
+        out.extend(guestfs_appliance(cx));
         Ok(out)
     }
+}
+
+/// libguestfs (virt-manager, guestfish) keeps the small system it starts to
+/// look inside disk images in `/var/tmp/.guestfs-<uid>`, often over a GiB,
+/// and builds it again when needed.
+fn guestfs_appliance(cx: &ScanContext) -> Option<BloatItem> {
+    let path = PathBuf::from(format!("/var/tmp/.guestfs-{}", cx.env.uid));
+    let meta = fs::symlink_metadata(cx.env.sys_path(&path)).ok()?;
+    if !meta.is_dir()
+        || meta.uid() != cx.env.uid
+        || !is_allowed_target(cx.env, cx.cfg, Scope::UserTemp, &path)
+    {
+        return None;
+    }
+    let used = process_working_in(cx.env, &path).or_else(|| process_using(cx.env, &path));
+    Some(BloatItem {
+        size_uncompressed: false,
+        size_shared: 0,
+        category: Category::Temp,
+        label: "libguestfs appliance".into(),
+        fingerprint: Some(fingerprint(cx.env, &path).ok()?),
+        path: Some(path),
+        size: None,
+        rebuildable: true,
+        preselected: used.is_none(),
+        note: Some(match used {
+            Some((pid, comm)) => format!("in use by {comm} (pid {pid})"),
+            None => "deleted permanently; virtual machine tools build it again".into(),
+        }),
+        action: ItemAction::Delete,
+        scope: Scope::UserTemp,
+        extra_paths: Vec::new(),
+        app_id: None,
+    })
 }
 
 #[cfg(test)]
