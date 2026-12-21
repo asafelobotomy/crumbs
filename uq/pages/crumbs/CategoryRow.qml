@@ -88,7 +88,7 @@ QQC2.Frame {
                     QQC2.Button {
                         text: row.cleanText
                         visible: !row.off && row.item.command !== null && row.item.error === null
-                        enabled: !!row.host && !row.host.busy && row.item.items > 0
+                        enabled: !!row.host && !row.host.busy && row.item.items > row.item.held
                         onClicked: row.clean()
                     }
                     QQC2.Button {

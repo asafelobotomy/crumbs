@@ -62,7 +62,7 @@ SettingsTab {
 
         SettingRow {
             settingId: "preferences"
-            iconName: "edit-clear"
+            iconName: "edit-clear-all"
             label: "Kinds of files crumBS looks for"
             highlight: tab.host ? tab.host.highlight : ""
             Layout.fillWidth: true
