@@ -1549,7 +1549,7 @@ The keys are `protect`, `exclude`, `appimage_dirs`, `project_dirs` (paths; each 
 
 ## `upkeep`
 
-`crumbs upkeep` removes what has been in the trash for `upkeep_trash_days` and caches (`cache`, `thumbnails`, `browser-cache`, `app-cache`) that nothing changed or opened for `upkeep_cache_days`. Without an option it only shows what that is; `--run` does it, and records the folder sizes `map` compares with. `data` is that of `clean`.
+`crumbs upkeep` removes what has been in the trash for `upkeep_trash_days` and caches (`cache`, `thumbnails`, `browser-cache`, `app-cache`) that nothing changed or opened for `upkeep_cache_days`. On a drive mounted with `noatime` nothing records opening, so caches there are left alone, and `errors` says so. Without an option it only shows what that is; `--run` does it, and records the folder sizes `map` compares with. `data` is that of `clean`.
 
 `crumbs upkeep --status --json` says whether it runs once a day by itself (off until switched on), and `--enable` and `--disable` switch that. `data`:
 
@@ -1557,6 +1557,7 @@ The keys are `protect`, `exclude`, `appimage_dirs`, `project_dirs` (paths; each 
 |---|---|---|
 | `enabled` | boolean | Whether the user timer `crumbs-upkeep.timer` is on. |
 | `trash_days`, `cache_days` | number | The two config keys. |
+| `tracks_use` | boolean | Whether the drive with your caches records when a file is opened. When false, upkeep leaves caches alone. |
 | `last` | object or null | The last run that removed something: `time` and `freed` (bytes). |
 
 ## MCP tools (`crumbs mcp`)

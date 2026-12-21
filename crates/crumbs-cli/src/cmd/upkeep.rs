@@ -12,7 +12,7 @@ use crumbs_core::command::SystemRunner;
 use crumbs_core::history::{HistoryEntry, KIND_UPKEEP, read_history};
 use crumbs_core::map::{MapOptions, folder_map};
 use crumbs_core::plan::{PlanOptions, build_clean_plan};
-use crumbs_core::upkeep::{CACHES, categories, pick};
+use crumbs_core::upkeep::{CACHES, categories, pick, records_use};
 use serde_json::json;
 
 use super::act::{ActFlags, Out, Target, apply};
@@ -20,6 +20,8 @@ use super::context::{ScanSetup, load_cfg, print_notes, unit};
 use crate::output::{ErrorEntry, fmt_size, print_json_entries};
 
 const UNIT: &str = "crumbs-upkeep.timer";
+const NO_RECORD: &str = "caches are left alone: the drive with your caches does not record when a \
+                         file is opened (noatime)";
 const NOTHING: &str = "nothing is old enough yet";
 
 #[derive(Args, Debug)]
@@ -59,6 +61,10 @@ pub fn run(env: &Env, args: &UpkeepArgs) -> anyhow::Result<ExitCode> {
             "upkeep",
             "caches are left alone: not every app could be listed".into(),
         ));
+    }
+    if !tracked(env) {
+        which.retain(|c| !CACHES.contains(c));
+        errors.push(ErrorEntry::new("upkeep", NO_RECORD.into()));
     }
     let cx = ScanContext {
         env,
@@ -114,6 +120,21 @@ pub fn run(env: &Env, args: &UpkeepArgs) -> anyhow::Result<ExitCode> {
     apply(env, &setup.cfg, &errors, out, &targets, &act, &[])
 }
 
+/// Whether it can be told which caches are unused.
+fn tracked(env: &Env) -> bool {
+    // A home without caches yet is judged by its drive.
+    let home = env.unsys(&env.home);
+    let caches = env.unsys(&env.cache_home);
+    records_use(
+        env,
+        if env.cache_home.is_dir() {
+            &caches
+        } else {
+            &home
+        },
+    )
+}
+
 /// The entries of the newest upkeep batch.
 fn last(env: &Env) -> Vec<HistoryEntry> {
     let (mut entries, _) = read_history(env).unwrap_or_default();
@@ -139,6 +160,7 @@ fn switch(env: &Env, args: &UpkeepArgs, out: Out) -> anyhow::Result<ExitCode> {
             "enabled": on,
             "trash_days": cfg.upkeep_trash_days,
             "cache_days": cfg.upkeep_cache_days,
+            "tracks_use": tracked(env),
             "last": last.first().map(|e| json!({ "time": e.time, "freed": freed })),
         });
         print_json_entries("upkeep", &data, &notes)?;
@@ -154,6 +176,9 @@ fn switch(env: &Env, args: &UpkeepArgs, out: Out) -> anyhow::Result<ExitCode> {
         )?;
     } else {
         writeln!(to, "Upkeep is off.")?;
+    }
+    if !tracked(env) {
+        writeln!(to, "Note: {NO_RECORD}.")?;
     }
     if let Some(e) = last.first() {
         writeln!(to, "It last freed {} ({}).", fmt_size(freed), e.time)?;

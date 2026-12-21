@@ -88,6 +88,13 @@ fn upkeep_shows_first_and_leaves_what_is_new() {
         assert!(stdout.contains("nothing is old enough yet"), "{stdout}");
     }
     assert!(real(&t, "/home/user/.cache/app/x").exists());
+    t.write(
+        "proc/self/mountinfo",
+        b"30 1 0:28 / / rw,noatime - ext4 /dev/a rw\n",
+    );
+    let (code, _, stderr) = run_out(crumbs(&t).args(["upkeep"]));
+    assert_eq!(code, 0);
+    assert!(stderr.contains("caches are left alone"), "{stderr}");
     let (code, stdout, _) = run_out(crumbs(&t).args(["upkeep", "--status", "--json"]));
     assert_eq!(code, 1);
     assert!(stdout.contains("systemctl is not installed"), "{stdout}");

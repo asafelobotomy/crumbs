@@ -34,8 +34,14 @@ fn picked(t: &FixtureTree, cfg: &Config, days: u32) -> Vec<String> {
         .collect()
 }
 
+fn mounted(t: &FixtureTree, option: &str) {
+    let line = format!("30 1 0:28 / / rw,{option} - btrfs /dev/a rw\n");
+    t.write("proc/self/mountinfo", line.as_bytes());
+}
+
 fn fixture() -> FixtureTree {
     let t = FixtureTree::new();
+    mounted(&t, "relatime");
     let trash = "home/user/.local/share/Trash";
     t.write(&format!("{trash}/files/old"), b"x");
     t.write(
@@ -84,6 +90,15 @@ fn a_cache_with_one_file_opened_lately_stays() {
     let soon = SystemTime::now() + DAY * 80;
     file.set_times(FileTimes::new().set_accessed(soon)).unwrap();
     assert_eq!(picked(&t, &Config::default(), 100), [OLD]);
+}
+
+#[test]
+fn caches_stay_on_a_drive_that_does_not_record_opening() {
+    let t = fixture();
+    mounted(&t, "noatime");
+    assert_eq!(picked(&t, &Config::default(), 400), [OLD]);
+    fs::remove_file(t.env().sys_path(Path::new("/proc/self/mountinfo"))).unwrap();
+    assert_eq!(picked(&t, &Config::default(), 400), [OLD]);
 }
 
 #[test]

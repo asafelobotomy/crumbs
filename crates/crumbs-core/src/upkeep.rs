@@ -12,6 +12,7 @@ use crate::bloat::temp::last_change;
 use crate::bloat::{BloatItem, Category};
 use crate::config::Config;
 use crate::env::Env;
+use crate::mounts::mount_fs;
 use crate::safety::Scope;
 
 /// The caches an app makes again by itself when it is used.
@@ -61,6 +62,16 @@ fn unused(path: &Path, now: SystemTime, days: u64, depth: usize) -> bool {
     })
 }
 
+/// Whether the drive holding `in_system` records when a file is opened. One
+/// mounted with `noatime` does not, so nothing tells a cache read every day
+/// from one nobody needs; and neither does a mount that cannot be read.
+pub fn records_use(env: &Env, in_system: &Path) -> bool {
+    fs::canonicalize(env.sys_path(in_system))
+        .ok()
+        .and_then(|real| mount_fs(env, &env.unsys(&real)))
+        .is_some_and(|m| m.options.iter().all(|o| o != "noatime"))
+}
+
 /// When the entry went to the trash: its `.trashinfo` is written then.
 /// `None` without one, so such an entry stays.
 fn trashed_at(env: &Env, item: &BloatItem) -> Option<SystemTime> {
@@ -85,10 +96,9 @@ fn due(env: &Env, cfg: &Config, now: SystemTime, item: &BloatItem) -> bool {
         && item.scope == Scope::Home
         && item.preselected
         && item.rebuildable
-        && item
-            .path
-            .as_ref()
-            .is_some_and(|p| unused(&env.sys_path(p), now, cfg.upkeep_cache_days, DEPTH))
+        && item.path.as_ref().is_some_and(|p| {
+            records_use(env, p) && unused(&env.sys_path(p), now, cfg.upkeep_cache_days, DEPTH)
+        })
 }
 
 /// The scanned items upkeep removes now.

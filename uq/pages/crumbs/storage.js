@@ -205,12 +205,13 @@ function worked(result) {
 
 // ---- automatic cleanup ---------------------------------------------------------------------------
 
-/// An `upkeep` answer as {on, last, problem}; `on` is null when it can't be told.
+/// An `upkeep` answer as {on, last, note, problem}; `on` is null when it can't be told.
 function upkeepView(result) {
     var env = Logic.envelope(result);
     if (!env.data || typeof env.data.enabled !== "boolean")
-        return { on: null, last: "", problem: env.cli || "crumBS can't tell whether this is on." };
+        return { on: null, last: "", note: "", problem: env.cli || "crumBS can't tell whether this is on." };
     var last = Logic.isObject(env.data.last) ? env.data.last : null;
     var day = last ? dayText(last.time) : "";
-    return { on: env.data.enabled, last: day === "" ? "" : "Last freed " + size(last.freed) + " on " + day + ".", problem: "" };
+    var note = env.data.tracks_use === false ? "Only the trash for now: this drive doesn't record when files are opened, so crumBS can't tell which caches are unused." : "";
+    return { on: env.data.enabled, last: day === "" ? "" : "Last freed " + size(last.freed) + " on " + day + ".", note: note, problem: "" };
 }

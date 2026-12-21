@@ -4,7 +4,7 @@
 
 - **Duplicates.** A new tab lists files that are the same, byte for byte. On Btrfs and XFS, "Keep all, store once" frees the space and leaves every copy where it is; the kernel compares the content itself before it does. Or one copy goes to the trash. `crumbs dupes` does the same.
 - **Folders.** A new tab shows which folders take the space, level by level, and which grew since about a week ago. `crumbs map` in a terminal.
-- **Clean up by itself.** Switch it on in Preferences: once a day crumBS deletes what has been in the trash for 30 days and caches nothing has used for 90 (`upkeep_trash_days`, `upkeep_cache_days`). Nothing else, and it is off until you switch it on. `crumbs upkeep` shows what it would take.
+- **Clean up by itself.** Switch it on in Preferences: once a day crumBS deletes what has been in the trash for 30 days and caches nothing has used for 90 (`upkeep_trash_days`, `upkeep_cache_days`). Nothing else, and it is off until you switch it on. On a drive mounted with `noatime` it leaves caches alone, as nothing tells which are used. `crumbs upkeep` shows what it would take.
 - **Containers:** Docker's build cache and stopped containers are listed too. A Distrobox or Toolbox box never is.
 - **Old AI model versions** from Hugging Face and downloads that never finished are a new kind, `ai-models`. The current version of a model is never listed.
 - **Steam:** shader caches (`game-cache`), and the Windows folders of games you removed (`game-data`). Those can hold saves, so crumBS never picks one itself and they go to the trash.

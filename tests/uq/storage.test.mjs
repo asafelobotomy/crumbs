@@ -97,8 +97,9 @@ test("a copy that went, or a group stored once, leaves the list", () => {
 });
 
 test("the automatic cleanup is on, off or unknown", () => {
-  assert.deepEqual(S.upkeepView(ok("upkeep")), { on: false, last: "Last freed 2.3 GB on 20 December.", problem: "" });
-  assert.deepEqual(S.upkeepView(failed), { on: null, last: "", problem: "it broke" });
+  assert.deepEqual(S.upkeepView(ok("upkeep")), { on: false, last: "Last freed 2.3 GB on 20 December.", note: "", problem: "" });
+  assert.match(S.upkeepView({ code: 0, output: { data: { enabled: true, tracks_use: false }, errors: [] } }).note, /^Only the trash/);
+  assert.deepEqual(S.upkeepView(failed), { on: null, last: "", note: "", problem: "it broke" });
 });
 
 test("a container without a path is removed by its label, a preselected one with its kind", () => {

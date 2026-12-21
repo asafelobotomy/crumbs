@@ -5,6 +5,7 @@
   "enabled": false,
   "trash_days": 30,
   "cache_days": 90,
+    "tracks_use": true,
   "last": {
    "time": "2026-12-20T00:14:09Z",
    "freed": 2300000000

@@ -12,7 +12,7 @@ ColumnLayout {
 
     /// The page (Page.qml).
     property var host
-    property var view: ({ on: null, last: "", problem: "" })
+    property var view: ({ on: null, last: "", note: "", problem: "" })
 
     function read() {
         if (!upkeep.host || !upkeep.host.ctx)
@@ -53,7 +53,7 @@ ColumnLayout {
         }
     }
     UqLabel {
-        text: upkeep.view.problem !== "" ? upkeep.view.problem : upkeep.view.last
+        text: upkeep.view.problem !== "" ? upkeep.view.problem : [upkeep.view.note, upkeep.view.last].filter(t => t !== "").join(" ")
         visible: text !== ""
         opacity: 0.7
         wrapMode: Text.Wrap
