@@ -123,3 +123,24 @@ function itemRows(category, items) {
 function homeShort(path) {
     return path.replace(/^\/home\/[^/]+(?=\/|$)/, "~");
 }
+
+// ---- switched-off kinds ---------------------------------------------------------------------
+
+/// The rows of the switched-off kinds: from `scan-off` once it is read (a kind that holds
+/// nothing is left out then), before that by name alone.
+function offRows(view, offView) {
+    if (offView === null || offView.problem !== "")
+        return view.switchedOff.map(r => Object.assign({}, r, { sizeText: "", itemsText: "" }));
+    var names = view.switchedOff.map(r => r.category);
+    return offView.rows.filter(r => names.indexOf(r.category) >= 0 && r.items > 0);
+}
+
+/// "1.5 GB" for a category one of `views` found something in, else "".
+function foundText(category, views) {
+    for (var i = 0; i < views.length; i++) {
+        var row = views[i] ? views[i].rows.find(r => r.category === category) : undefined;
+        if (row)
+            return row.items > 0 ? row.sizeText : "";
+    }
+    return "";
+}

@@ -288,3 +288,10 @@ test("sliceAt finds the slice under the pointer, only on the ring", () => {
   assert.equal(L.isLightColor("#202020"), false);
   assert.equal(L.isLightColor(undefined), false);
 });
+
+test("notes are copied, not changed in place", () => {
+  const a = { x: 1 };
+  const b = L.withNote(a, "y", 2);
+  assert.deepEqual(a, { x: 1 });
+  assert.deepEqual(b, { x: 1, y: 2 });
+});

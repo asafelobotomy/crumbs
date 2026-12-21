@@ -7,6 +7,7 @@
 - **Folders can be picked** instead of typed, in every folder list. "Leave out of cleanups" says that it takes patterns.
 - **The overview shows what is switched off,** with its size and an Include button, so developer caches no longer look like nothing.
 - **Every kind of file can show what is in it,** biggest first, with why crumBS holds an item back, and one item can be cleaned on its own. A tile now says how much "Clean up" really frees when it holds items back. `crumbs clean --item <path> <category>` does the same.
+- **A new git project under `~/.cache` is held back too.** One made with `git init` with nothing staged yet was not recognised as someone's work, so a cleanup could have deleted it for good.
 - `crumbs scan --switched-off` scans only the categories that are switched off. `crumbs config show --json` adds `defaults`, `looks_in` and each number's `min`. `snapshots_keep` is a count, not days.
 
 ## 0.9.6

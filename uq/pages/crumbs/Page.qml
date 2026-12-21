@@ -7,6 +7,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.uq.settings
 import "logic.js" as Logic
+import "overview.js" as Overview
 
 SettingsPage {
     id: page
@@ -124,7 +125,7 @@ SettingsPage {
 
     /// "3.6 GB" for a kind of file the overview has sized, "" for one it hasn't.
     function foundText(category) {
-        return Logic.foundText(category, [space.view, space.offView, system.view]);
+        return Overview.foundText(category, [space.view, space.offView, system.view]);
     }
 
     /// Puts every setting back to its default, after uQ has asked.

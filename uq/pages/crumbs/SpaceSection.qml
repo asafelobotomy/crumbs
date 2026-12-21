@@ -6,6 +6,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.uq.settings
 import "logic.js" as Logic
+import "overview.js" as Overview
 
 ColumnLayout {
     id: section
@@ -21,7 +22,7 @@ ColumnLayout {
     property bool sizingOff: false
     /// A setting changed: the sizes are read again when the overview is next on screen.
     property bool stale: false
-    readonly property var offRows: Logic.offRows(section.view, section.offView)
+    readonly property var offRows: Overview.offRows(section.view, section.offView)
 
     /// Sizes the switched-off kinds, once, when the overview is really on screen: build folders
     /// can take a while, and Settings opens pages in the background.
