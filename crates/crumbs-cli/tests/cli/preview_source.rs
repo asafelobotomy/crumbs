@@ -255,6 +255,9 @@ fn scan_json_shape() {
             "aur-build",
             "app-cache",
             "containers",
+            "ai-models",
+            "game-cache",
+            "game-data",
             "build-output",
             "agent-history"
         ]

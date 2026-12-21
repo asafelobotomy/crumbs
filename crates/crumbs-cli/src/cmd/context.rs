@@ -2,8 +2,9 @@
 //! inventory and the leftover index.
 
 use std::io::Write;
+use std::process::{Command, Stdio};
 
-use crumbs_core::command::SystemRunner;
+use crumbs_core::command::{SystemRunner, resolve_trusted};
 use crumbs_core::config::{Config, load_config};
 use crumbs_core::inventory::{Inventory, discover};
 use crumbs_core::leftovers::LeftoverIndex;
@@ -106,6 +107,30 @@ impl Context {
         errors.extend(self.notes.iter().cloned());
         errors
     }
+}
+
+/// Switches the systemd user unit `name` on (`Some(true)`) or off, or
+/// leaves it (`None`), and says whether it is on. The error is what
+/// systemctl said.
+pub fn unit(env: &Env, name: &str, want: Option<bool>) -> Result<bool, String> {
+    let systemctl = resolve_trusted(env, "systemctl").ok_or("systemctl is not installed")?;
+    let call = |words: &[&str]| {
+        Command::new(&systemctl)
+            .arg("--user")
+            .args(words)
+            .arg(name)
+            .stdin(Stdio::null())
+            .output()
+            .map_err(|e| format!("systemctl: {e}"))
+    };
+    if let Some(on) = want {
+        let done = call(&[if on { "enable" } else { "disable" }, "--now"])?;
+        if !done.status.success() {
+            let said = String::from_utf8_lossy(&done.stderr);
+            return Err(said.lines().last().unwrap_or("systemctl failed").into());
+        }
+    }
+    Ok(call(&["is-enabled", "--quiet"])?.status.success())
 }
 
 /// Prints notes as `warning: <source>: <message>` on stderr, or for

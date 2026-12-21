@@ -68,6 +68,10 @@ enum Command {
     },
     /// List your biggest files, or move one to the trash
     Big(cmd::big::BigArgs),
+    /// Show which folders take the space, and which grew
+    Map(cmd::map::MapArgs),
+    /// Find files you have more than once, and store their content once
+    Dupes(cmd::dupes::DupesArgs),
     /// Point out space that crumbs sees but leaves to you or another app
     Advice {
         /// Machine-readable output
@@ -76,6 +80,8 @@ enum Command {
     },
     /// Warn when a drive runs low on space (runs until stopped)
     Watch(cmd::watch::WatchArgs),
+    /// Empty old trash and caches nothing uses, by themselves (off until switched on)
+    Upkeep(cmd::upkeep::UpkeepArgs),
     /// Show or change the settings in ~/.config/crumbs/config.toml
     #[command(subcommand)]
     Config(cmd::config::ConfigCmd),
@@ -121,8 +127,11 @@ fn run(cli: Cli) -> anyhow::Result<ExitCode> {
         Command::Clean(args) => cmd::clean::run(&env, &args),
         Command::Drives { json } => cmd::drives::run(&env, json),
         Command::Big(args) => cmd::big::run(&env, &args),
+        Command::Map(args) => cmd::map::run(&env, &args),
+        Command::Dupes(args) => cmd::dupes::run(&env, &args),
         Command::Advice { json } => cmd::advice::run(&env, json),
         Command::Watch(args) => cmd::watch::run(&env, &args),
+        Command::Upkeep(args) => cmd::upkeep::run(&env, &args),
         Command::Doctor { json } => cmd::doctor::run(&env, json),
         Command::Config(c) => cmd::config::run(c, &env),
         #[cfg(feature = "mcp")]
@@ -143,8 +152,11 @@ fn json_command(command: &Command) -> Option<&'static str> {
         Command::Clean(a) if a.act.json => Some("clean"),
         Command::Drives { json: true } => Some("drives"),
         Command::Big(a) if a.act.json => Some("big"),
+        Command::Map(a) if a.json => Some("map"),
+        Command::Dupes(a) if a.act.json => Some("dupes"),
         Command::Advice { json: true } => Some("advice"),
         Command::Watch(a) if a.json => Some("watch"),
+        Command::Upkeep(a) if a.json => Some("upkeep"),
         Command::Doctor { json: true } => Some("doctor"),
         Command::Config(c) if c.json() => Some(c.json_name()),
         _ => None,

@@ -217,6 +217,7 @@ mod agents;
 mod app_thumbnails;
 mod cache_aur;
 mod flatpak_temp;
+mod games_models;
 mod more_places;
 mod sizes;
 mod temp_trash;

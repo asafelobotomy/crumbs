@@ -3,6 +3,10 @@
 //! the engine itself with `<engine> image prune -f`, so the rule that lists
 //! them is the rule that removes them. Unused volumes are one item each
 //! (`<engine> volume rm <name>`), never preselected: a volume can hold data.
+//! Stopped containers are one item each (`<engine> rm <id>`), never
+//! preselected and never a Distrobox or Toolbox box, which is stopped
+//! whenever you are not in it. Docker's build cache is one item
+//! (`docker builder prune -af`), not preselected: the next build is slower.
 //! An engine that is missing, or that this user cannot reach (Docker
 //! without access to its daemon), lists nothing.
 
@@ -65,6 +69,24 @@ impl Scanner for ContainersScanner {
                     &["image", "prune", "-f"],
                 ));
             }
+            if engine == "docker" {
+                out.extend(build_cache(
+                    &query(&["system", "df", "--format", "json"]).unwrap_or_default(),
+                ));
+            }
+            for c in query(&[
+                "ps",
+                "--all",
+                "--size",
+                "--filter",
+                "status=exited",
+                "--format",
+                "json",
+            ])
+            .unwrap_or_default()
+            {
+                out.extend(stopped(engine, &c));
+            }
             for vol in query(&[
                 "volume",
                 "ls",
@@ -98,6 +120,69 @@ impl Scanner for ContainersScanner {
         }
         Ok(out)
     }
+}
+
+/// Docker's build cache, from `docker system df`: what no running build uses.
+fn build_cache(df: &[Value]) -> Option<BloatItem> {
+    let row = df.iter().find(|r| r["Type"] == "Build Cache")?;
+    // `1.2GB`, or `1.2GB (80%)`.
+    let text = row["Reclaimable"].as_str()?.split(' ').next()?;
+    let size = size_of(&Value::from(text)).filter(|s| *s > 0)?;
+    let mut item = command_item(
+        "docker build cache".into(),
+        Some(size),
+        true,
+        Some("the next image build starts from nothing and takes longer".into()),
+        "docker",
+        &["builder", "prune", "-af"],
+    );
+    item.preselected = false;
+    Some(item)
+}
+
+/// Whether the container is a Distrobox or Toolbox box: someone's whole
+/// environment, stopped only because nobody is in it.
+fn is_box(c: &Value) -> bool {
+    let known = |k: &str, v: &str| {
+        (k == "manager" && v == "distrobox") || k == "com.github.containers.toolbox"
+    };
+    match &c["Labels"] {
+        Value::Object(m) => m.iter().any(|(k, v)| known(k, v.as_str().unwrap_or(""))),
+        Value::String(s) => s
+            .split(',')
+            .any(|l| l.split_once('=').is_some_and(|(k, v)| known(k, v))),
+        _ => false,
+    }
+}
+
+fn stopped(engine: &str, c: &Value) -> Option<BloatItem> {
+    let text = |k: &str| c[k].as_str();
+    let id = text("Id")
+        .or(text("ID"))
+        .filter(|id| id.len() >= 12 && id.bytes().all(|b| b.is_ascii_hexdigit()))?;
+    if is_box(c) || text("State") != Some("exited") {
+        return None;
+    }
+    // podman lists the names, Docker joins them.
+    let name = c["Names"][0].as_str().or(text("Names")).unwrap_or(id);
+    // What the container wrote itself; its image stays.
+    let size = c["Size"]["rwSize"].as_u64().or_else(|| {
+        let own = text("Size")?.split(" (").next()?;
+        size_of(&Value::from(own))
+    });
+    let image = text("Image").unwrap_or("an image that is gone");
+    let mut item = command_item(
+        format!("stopped {engine} container {name}"),
+        size,
+        false,
+        Some(format!(
+            "from {image}; files changed inside it go with it, volumes stay"
+        )),
+        engine,
+        &["rm", id],
+    );
+    item.preselected = false;
+    Some(item)
 }
 
 fn command_item(

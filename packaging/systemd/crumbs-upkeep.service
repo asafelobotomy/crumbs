@@ -1,0 +1,8 @@
+[Unit]
+Description=crumBS upkeep: old trash and unused caches
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/crumbs upkeep --run
+Nice=19
+IOSchedulingClass=idle

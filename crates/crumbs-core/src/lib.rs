@@ -6,12 +6,14 @@ pub mod config;
 pub mod desktop;
 pub mod doctor;
 pub mod drives;
+pub mod dupes;
 pub mod env;
 pub mod error;
 pub mod executor;
 pub mod history;
 pub mod inventory;
 pub mod leftovers;
+pub mod map;
 pub mod model;
 pub mod mounts;
 pub mod ownership;
@@ -26,6 +28,7 @@ pub mod sources;
 #[cfg(any(test, feature = "test-support"))]
 pub mod testing;
 pub mod trash;
+pub mod upkeep;
 mod uq_fs;
 pub mod watch;
 

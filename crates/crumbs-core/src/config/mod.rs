@@ -46,6 +46,11 @@ pub struct Config {
     pub low_space_percent: u32,
     /// Newest system snapshots `snapshots` keeps. Default 3.
     pub snapshots_keep: u32,
+    /// Days an entry has been in the trash before `upkeep` deletes it.
+    /// Default 30.
+    pub upkeep_trash_days: u64,
+    /// Days a cache has gone unused before `upkeep` deletes it. Default 90.
+    pub upkeep_cache_days: u64,
     /// One message per entry dropped on load (never read from the file).
     pub warnings: Vec<String>,
 }
@@ -79,6 +84,8 @@ impl Default for Config {
             history_age_days: 30,
             low_space_percent: 10,
             snapshots_keep: 3,
+            upkeep_trash_days: 30,
+            upkeep_cache_days: 90,
             warnings: Vec::new(),
         }
     }
@@ -104,6 +111,8 @@ struct RawConfig {
     history_age_days: Option<i64>,
     low_space_percent: Option<i64>,
     snapshots_keep: Option<i64>,
+    upkeep_trash_days: Option<i64>,
+    upkeep_cache_days: Option<i64>,
 }
 
 /// Expands a leading `~` against the in-system home. Returns `None` for
@@ -217,6 +226,8 @@ pub fn load_config(env: &Env) -> Result<Config, CoreError> {
     let log_age_days = at_least_one("log_age_days", raw.log_age_days, 14);
     let build_age_days = at_least_one("build_age_days", raw.build_age_days, 7);
     let history_age_days = at_least_one("history_age_days", raw.history_age_days, 30);
+    let upkeep_trash_days = at_least_one("upkeep_trash_days", raw.upkeep_trash_days, 30);
+    let upkeep_cache_days = at_least_one("upkeep_cache_days", raw.upkeep_cache_days, 90);
     let low = at_least_one("low_space_percent", raw.low_space_percent, 10);
     let low_space_percent = u32::try_from(low).unwrap_or(u32::MAX).min(MAX_LOW_PERCENT);
     // Beyond u32: keep everything, never wrap round to a small count.
@@ -255,6 +266,8 @@ pub fn load_config(env: &Env) -> Result<Config, CoreError> {
         history_age_days,
         low_space_percent,
         snapshots_keep,
+        upkeep_trash_days,
+        upkeep_cache_days,
         warnings,
     })
 }

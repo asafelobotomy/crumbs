@@ -77,7 +77,7 @@ fn config_set_then_show_json() {
     assert!(v["data"].get("changed").is_none());
     assert_eq!(v["data"]["values"]["temp_age_days"], 3);
     assert_eq!(v["data"]["values"]["protect"][0], "~/Games");
-    assert_eq!(v["data"]["keys"].as_array().unwrap().len(), 14);
+    assert_eq!(v["data"]["keys"].as_array().unwrap().len(), 16);
     crumbs(&t)
         .args(["config", "reset", "all"])
         .assert()

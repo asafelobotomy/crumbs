@@ -186,6 +186,7 @@ fn select<'a>(
                     | HistoryAction::Delete
                     | HistoryAction::PackageRemove
                     | HistoryAction::PrivilegedCommand
+                    | HistoryAction::Share
             )
         })
         .collect();
@@ -232,6 +233,9 @@ fn restore_one(
         HistoryAction::Restore => Err(INVALID_ENTRY.into()),
         HistoryAction::Command | HistoryAction::PrivilegedCommand => {
             Err("commands cannot be undone".into())
+        }
+        HistoryAction::Share => {
+            Err("the file is still there, unchanged; only its storage is shared".into())
         }
         HistoryAction::PackageRemove => Err(reinstall_hint(e)),
         HistoryAction::Trash => {

@@ -30,6 +30,9 @@ pub enum HistoryAction {
     PackageRemove,
     /// A `PrivilegedCommand` ran as root; it cannot be undone.
     PrivilegedCommand,
+    /// `crumbs dupes --share` made the file use the storage of an identical
+    /// one; its content did not change, so there is nothing to put back.
+    Share,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -73,6 +76,8 @@ pub struct HistoryEntry {
 pub const KIND_UNINSTALL: &str = "uninstall";
 pub const KIND_ORPHANS: &str = "orphans";
 pub const KIND_CLEAN: &str = "clean";
+pub const KIND_UPKEEP: &str = "upkeep";
+pub const KIND_DUPES: &str = "dupes";
 
 fn io_err(path: &Path, source: io::Error) -> CoreError {
     CoreError::Io {

@@ -19,6 +19,9 @@ logs            0      0 B
 aur-build       0      0 B
 app-cache       0      0 B
 containers      0      0 B
+ai-models       0      0 B
+game-cache      0      0 B
+game-data       0      0 B
 build-output    -      -        off (enable with --category or config)
 agent-history   -      -        off (enable with --category or config)
 

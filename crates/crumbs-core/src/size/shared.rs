@@ -2,6 +2,7 @@
 //! reflinked copy. `FS_IOC_FIEMAP` marks such extents, for any user who can
 //! open the file. Removing the file does not free them.
 
+use std::fs::File;
 use std::io;
 use std::path::Path;
 
@@ -18,6 +19,11 @@ const CALL_LIMIT: usize = 256;
 /// `FIEMAP_EXTENT_LAST` and `FIEMAP_EXTENT_SHARED`.
 const LAST: u32 = 0x1;
 const SHARED: u32 = 0x2000;
+/// `FIEMAP_EXTENT_ENCODED`.
+const ENCODED: u32 = 0x8;
+/// `FIEMAP_EXTENT_UNKNOWN`, `_DELALLOC`, `_NOT_ALIGNED`, `_DATA_INLINE`
+/// and `_UNWRITTEN`: not written yet, or not in blocks of its own.
+const UNPLACED: u32 = 0x2 | 0x4 | 0x100 | 0x200 | 0x800;
 const EXTENTS: usize = 64;
 
 /// `struct fiemap_extent`.
@@ -62,13 +68,62 @@ const FIEMAP: Opcode = opcode::read_write::<Header>(b'f', 11);
 /// something else holds too. Fails when the file cannot be opened or its
 /// filesystem does not say.
 pub(super) fn shared_bytes(path: &Path) -> io::Result<u64> {
+    let mut total = 0u64;
+    each_extent(&open(path)?, |e| {
+        if e.flags & SHARED != 0 {
+            total = total.saturating_add(e.length);
+        }
+    })?;
+    Ok(total)
+}
+
+/// Where a file's content lies on its filesystem.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub(crate) struct Layout {
+    /// `(offset, place, length)` of each stretch, neighbours joined.
+    stretches: Vec<(u64, u64, u64)>,
+    /// Some of it is compressed or encrypted. Two files with one such
+    /// layout share their storage, but not surely their content: they can
+    /// use different parts of what is stored.
+    pub(crate) encoded: bool,
+}
+
+/// The layout of the open regular file, or `None` when its filesystem
+/// does not say, some of it has no place yet, or it is in too many pieces.
+pub(crate) fn layout(file: &File) -> Option<Layout> {
+    let mut stretches: Vec<(u64, u64, u64)> = Vec::new();
+    let mut encoded = false;
+    let mut placed = true;
+    let whole = each_extent(file, |e| {
+        encoded |= e.flags & ENCODED != 0;
+        placed &= e.flags & UNPLACED == 0;
+        match stretches.last_mut() {
+            Some((at, place, len))
+                if e.flags & ENCODED == 0
+                    && *at + *len == e.logical
+                    && *place + *len == e.physical =>
+            {
+                *len += e.length;
+            }
+            _ => stretches.push((e.logical, e.physical, e.length)),
+        }
+    })
+    .ok()?;
+    (whole && placed && !stretches.is_empty()).then_some(Layout { stretches, encoded })
+}
+
+fn open(path: &Path) -> io::Result<File> {
     let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC;
-    let file = openat(CWD, path, flags, Mode::empty())?;
+    Ok(File::from(openat(CWD, path, flags, Mode::empty())?))
+}
+
+/// Calls `f` for each extent of `file`, in order, and says whether that was
+/// all of them: no more are read than [`CALL_LIMIT`] calls give.
+fn each_extent(file: &File, mut f: impl FnMut(&Extent)) -> io::Result<bool> {
     let mut request = Box::new(Request {
         header: Header::default(),
         extents: [Extent::default(); EXTENTS],
     });
-    let mut total = 0u64;
     let mut start = 0u64;
     for _ in 0..CALL_LIMIT {
         request.header = Header {
@@ -81,21 +136,19 @@ pub(super) fn shared_bytes(path: &Path) -> io::Result<u64> {
         // whose layout `Request` repeats (sizes checked above). The kernel
         // writes at most `extent_count` extents after the header, and
         // `Request` has room for exactly that many.
-        unsafe { ioctl(&file, Updater::<FIEMAP, Request>::new(&mut request)) }?;
+        unsafe { ioctl(file, Updater::<FIEMAP, Request>::new(&mut request)) }?;
         let found = (request.header.mapped_extents as usize).min(EXTENTS);
         let Some(last) = request.extents[..found].last() else {
-            break;
+            return Ok(true);
         };
         for e in &request.extents[..found] {
-            if e.flags & SHARED != 0 {
-                total = total.saturating_add(e.length);
-            }
+            f(e);
         }
         let next = last.logical.saturating_add(last.length);
         if last.flags & LAST != 0 || next <= start {
-            break;
+            return Ok(true);
         }
         start = next;
     }
-    Ok(total)
+    Ok(false)
 }

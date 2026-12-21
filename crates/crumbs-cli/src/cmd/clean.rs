@@ -39,9 +39,10 @@ pub struct CleanArgs {
     /// `**` across segments)
     #[arg(long, value_name = "PATTERN")]
     pub exclude: Vec<String>,
-    /// Clean just this item of a category: its path as `scan --details` or
-    /// `scan --json` gives it, held back or not
-    #[arg(long, num_args = 2, value_names = ["PATH", "CATEGORY"], conflicts_with_all = ["categories", "interactive", "user", "system"])]
+    /// Clean just this item of a category, held back or not: its path as
+    /// `scan --details` or `scan --json` gives it, or its label when it has
+    /// no path (a container)
+    #[arg(long, num_args = 2, value_names = ["ITEM", "CATEGORY"], conflicts_with_all = ["categories", "interactive", "user", "system"])]
     pub item: Option<Vec<String>>,
     #[command(flatten)]
     pub act: ActFlags,
@@ -54,11 +55,7 @@ impl CleanArgs {
             return None;
         };
         Some(match category.parse::<Category>() {
-            Ok(c) if path.starts_with('/') || path.starts_with("~/") => Ok((c, path.clone())),
-            Ok(_) => Err(Refusal::new(
-                2,
-                format!("--item '{path}' must start with / or ~/"),
-            )),
+            Ok(c) => Ok((c, path.clone())),
             Err(e) => Err(Refusal::new(2, e)),
         })
     }
@@ -233,7 +230,8 @@ pub(crate) fn build(env: &Env, args: &CleanArgs, pick: Pick<String>) -> Result<D
 
 /// Which of `items` the `select` values name: a category id (one of
 /// `which`) stands for its items that would be ticked were it named, a
-/// path for the item at it.
+/// path for the item at it, and a label for the item without a path that
+/// has it.
 fn named_ticks(
     env: &Env,
     which: &[Category],
@@ -249,7 +247,10 @@ fn named_ticks(
             continue;
         }
         let path = expand_home(env, Path::new(s));
-        let at = items.iter().position(|i| i.path.as_ref() == Some(&path));
+        let at = items.iter().position(|i| match &i.path {
+            Some(p) => *p == path,
+            None => i.label == *s,
+        });
         match at.and_then(|i| ticks.get_mut(i)) {
             Some(tick) => *tick = true,
             None => return Err(not_found(s)),
