@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "command": "big",
+  "data": {
+    "files": [
+      {
+        "path": "/home/user/VMs/windows 11.qcow2",
+        "size": 42000000000,
+        "size_shared": 8000000000,
+        "kind": "vm-disk",
+        "drive": "/",
+        "changed_days": 3,
+        "unused_days": 3,
+        "can_trash": true
+      },
+      {
+        "path": "/home/user/Downloads/archlinux.iso",
+        "size": 1400000000,
+        "size_shared": 0,
+        "kind": "disk-image",
+        "drive": "/",
+        "changed_days": 210,
+        "unused_days": 210,
+        "can_trash": true
+      },
+      {
+        "path": "/home/user/Videos/holiday.mkv",
+        "size": 9000000000,
+        "size_shared": 0,
+        "kind": "video",
+        "drive": "/",
+        "changed_days": 800,
+        "unused_days": 800,
+        "can_trash": false,
+        "why": "in a folder crumBS never cleans"
+      },
+      {
+        "path": "/mnt/storage/backup.tar.zst",
+        "size": 70000000000,
+        "size_shared": 0,
+        "kind": "archive",
+        "drive": "/mnt/storage",
+        "changed_days": 0,
+        "unused_days": 0,
+        "can_trash": false,
+        "why": "outside your home folder, so crumBS leaves it to you"
+      }
+    ],
+    "found": 4,
+    "total": 122400000000,
+    "min": 100000000
+  },
+  "errors": []
+}

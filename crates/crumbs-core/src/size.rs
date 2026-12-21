@@ -105,9 +105,11 @@ fn exact_usage(start: &Path, meta: &fs::Metadata) -> Option<DiskUsage> {
     };
     let extents = btrfs::Extents::open(&dir).ok()?;
     let mut walk = Walk::new(meta, None, Some(extents));
+    walk.reflinks = true;
     walk.run(start, meta).ok()?;
     let extents = walk.extents.take()?;
-    walk.usage.bytes = walk.usage.bytes.saturating_add(extents.bytes);
+    let own = extents.bytes.saturating_sub(walk.usage.shared);
+    walk.usage.bytes = walk.usage.bytes.saturating_add(own);
     Some(walk.usage)
 }
 
@@ -171,6 +173,15 @@ impl Walk {
         Ok(())
     }
 
+    /// How much of a file of `blocks` bytes a snapshot or copy also holds.
+    fn held(&mut self, path: &Path, blocks: u64) -> u64 {
+        if !self.reflinks || blocks < shared::ASK_FROM || self.asked >= shared::ASK_LIMIT {
+            return 0;
+        }
+        self.asked += 1;
+        shared::shared_bytes(path).unwrap_or(0).min(blocks)
+    }
+
     /// Accounts for one entry; queues it when it is a directory.
     fn visit(&mut self, path: &Path, meta: &fs::Metadata) -> io::Result<()> {
         if meta.dev() != self.dev || !self.seen.insert((meta.dev(), meta.ino())) {
@@ -185,7 +196,15 @@ impl Walk {
         self.usage.files += 1;
         if meta.is_file() && blocks > 0 {
             if let Some(extents) = &mut self.extents {
-                return extents.add_inode(meta.ino());
+                let before = extents.bytes;
+                extents.add_inode(meta.ino())?;
+                let added = extents.bytes - before;
+                // The kernel answers in uncompressed bytes: take the same
+                // part of what the file holds on disk.
+                let held = u128::from(self.held(path, blocks)) * u128::from(added);
+                let held = u64::try_from(held / u128::from(blocks)).unwrap_or(added);
+                self.usage.shared = self.usage.shared.saturating_add(held);
+                return Ok(());
             }
             if let Some(compresses) = self.compresses
                 && !self.usage.uncompressed
@@ -194,15 +213,11 @@ impl Walk {
                 self.usage.uncompressed = true;
             }
         }
-        let mut held = 0;
-        if self.reflinks
-            && meta.is_file()
-            && blocks >= shared::ASK_FROM
-            && self.asked < shared::ASK_LIMIT
-        {
-            self.asked += 1;
-            held = shared::shared_bytes(path).unwrap_or(0).min(blocks);
-        }
+        let held = if meta.is_file() {
+            self.held(path, blocks)
+        } else {
+            0
+        };
         self.usage.shared = self.usage.shared.saturating_add(held);
         self.usage.bytes = self.usage.bytes.saturating_add(blocks - held);
         Ok(())

@@ -1,0 +1,14 @@
+[Unit]
+Description=crumBS low-space warning
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/crumbs watch
+Restart=on-failure
+RestartSec=30
+Nice=10
+MemoryMax=64M
+
+[Install]
+WantedBy=graphical-session.target

@@ -9,7 +9,7 @@ pub const NOTE_TRASH_FREES_LATER: &str =
 /// The note for a plan that trashes: on a disk over 90% full, that the
 /// trash frees nothing now (the trash is on the home filesystem);
 /// otherwise [`NOTE_TRASH_FREES_LATER`].
-pub(super) fn trash_note(space: Option<(u64, u64)>) -> String {
+pub(crate) fn trash_note(space: Option<(u64, u64)>) -> String {
     match space {
         Some((avail, total)) if total > 0 && avail.saturating_mul(10) < total => {
             let used = total - avail;

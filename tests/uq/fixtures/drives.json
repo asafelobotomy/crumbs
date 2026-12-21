@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "command": "drives",
+  "data": {
+    "drives": [
+      {
+        "mount": "/",
+        "also": [
+          "/home",
+          "/var/log"
+        ],
+        "device": "/dev/nvme0n1p2",
+        "fstype": "btrfs",
+        "total": 238000000000,
+        "available": 18000000000,
+        "used": 220000000000,
+        "low": true
+      },
+      {
+        "mount": "/boot",
+        "also": [],
+        "device": "/dev/nvme0n1p1",
+        "fstype": "vfat",
+        "total": 1000000000,
+        "available": 500000000,
+        "used": 500000000,
+        "low": false
+      },
+      {
+        "mount": "/mnt/storage",
+        "also": [],
+        "device": "/dev/sda1",
+        "fstype": "btrfs",
+        "total": 932000000000,
+        "available": 701000000000,
+        "used": 231000000000,
+        "low": false
+      }
+    ],
+    "low_space_percent": 10
+  },
+  "errors": []
+}

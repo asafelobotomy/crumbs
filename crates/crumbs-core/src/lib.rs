@@ -1,8 +1,11 @@
+pub mod advice;
+pub mod big;
 pub mod bloat;
 pub mod command;
 pub mod config;
 pub mod desktop;
 pub mod doctor;
+pub mod drives;
 pub mod env;
 pub mod error;
 pub mod executor;
@@ -24,6 +27,7 @@ pub mod sources;
 pub mod testing;
 pub mod trash;
 mod uq_fs;
+pub mod watch;
 
 pub use env::{Distro, Env};
 pub use error::{CoreError, SourceError};

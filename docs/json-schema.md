@@ -798,15 +798,15 @@ Two further refusal texts, both with `ok` false and the entry's own `entry_id`:
 
 `crumbs scan [--category <name>]... [--details] [--user] [--json]` is strictly read-only: it never changes a file and never writes history. `--system` scans the system categories instead (also read-only, no administrator rights needed; naming a system category with `--category` implies it). `--user --system` exits 2 with `use either --user or --system`, and so does a named category of the other kind (`category 'cache' is a user category and cannot be used with --system`); under `--json` that is an envelope with `data: null` and a `cli` error. Under `--json` a category that cannot run here has an `unavailable` reason; the human table shows `unavailable (<reason>)` in its note column.
 
-`data`: `categories`, an array of **CategoryReport**, one per listed category in this fixed order. The thirteen user categories: `cache`, `thumbnails`, `trash`, `temp`, `browser-cache`, `dev-cache`, `flatpak-unused`, `appimage-old`, `logs`, `aur-build`, `app-cache`, `containers`, `build-output`. The seven system categories, after them: `pkg-cache`, `orphan-pkgs`, `journal`, `coredumps`, `system-temp`, `flatpak-unused-system`, `snapshots`.
+`data`: `categories`, an array of **CategoryReport**, one per listed category in this fixed order. The fourteen user categories: `cache`, `thumbnails`, `trash`, `temp`, `browser-cache`, `dev-cache`, `flatpak-unused`, `appimage-old`, `logs`, `aur-build`, `app-cache`, `containers`, `build-output`, `agent-history`. The seven system categories, after them: `pkg-cache`, `orphan-pkgs`, `journal`, `coredumps`, `system-temp`, `flatpak-unused-system`, `snapshots`.
 
-- With no `--category`, the thirteen user categories are listed; with `--system`, the seven system ones. Categories not enabled are listed with `skipped: true`: those in `categories_off` (default: `dev-cache`) and `build-output` unless `categories_on` lists it (`categories_on` also overrides `categories_off`). They, an empty `items` and `total` 0, and are not scanned.
+- With no `--category`, the fourteen user categories are listed; with `--system`, the seven system ones. Categories not enabled are listed with `skipped: true`: those in `categories_off` (default: `dev-cache`) and `build-output` and `agent-history` unless `categories_on` lists them (`categories_on` also overrides `categories_off`). They, an empty `items` and `total` 0, and are not scanned.
 - With `--category`, exactly the named categories are listed and scanned, even ones switched off in the config.
 - With `--switched-off` (and `--system` for the system ones), exactly the categories that are not enabled are listed and scanned, to see what they would add; `categories` is empty when none is. It cannot be combined with `--category` (exit 2).
 
 | Field | Type | Meaning |
 |---|---|---|
-| `category` | string | One of the twenty names above. |
+| `category` | string | One of the twenty-one names above. |
 | `items` | array | BloatItems, largest first. |
 | `total` | number | Sum of the known item sizes, in bytes. |
 | `unknown_sizes` | number | Items whose size is unknown (`size` null). The real total is larger. |
@@ -846,7 +846,8 @@ Two further refusal texts, both with `ok` false and the entry's own `entry_id`:
 | `aur-build` | one item per package folder in `~/.cache/bindaru/build` and `~/.cache/bindle/aur`, and for each folder in `~/aur` with a `PKGBUILD`: its `src` and `pkg`, and each built `*.pkg.tar*` | `delete` with `scope` `home` | Preselected unless in use. In `~/aur`, a `src` or `pkg` changed within `build_age_days` is held back, and a built package always is. |
 | `app-cache` | one item per cache folder (`Cache`, `Code Cache`, `GPUCache`, `DawnCache`, `DawnGraphiteCache`, `DawnWebGPUCache`, `GrShaderCache`, `ShaderCache`, `CachedData`) of each folder in `~/.config` that has Chromium's `Local State`, labelled `<app>: <folder>` | `trash` | `<app> is running` and not preselected when a process has `--user-data-dir=<that folder>` on its command line or a file open in it. |
 | `containers` | `N untagged <engine> images` (one item per engine, sized by each image's `Size` less its `SharedSize`, which only podman reports) and `<engine> volume <name>` (one per unused volume, sized by its mount point when readable) | `command`: `<engine> image prune -f`; `<engine> volume rm <name>` | Engines `podman` and `docker`, from the trusted directories; one that fails to answer lists nothing. Volumes are never preselected (`used by no container, but a volume can hold data you want`), and only names matching `[a-zA-Z0-9][a-zA-Z0-9_.-]*` are listed. |
-| `build-output` | one item per build folder, labelled `<repository>/<folder>` relative to its project folder | `trash` | Runs unnamed only when `categories_on` lists it. See the README for the kinds and the search. Only folders that `git -C <repo> --literal-pathspecs --work-tree=<repo> -c core.fsmonitor=false -c core.untrackedCache=false ls-files --others --ignored --exclude-standard --directory -z -- <candidates>` lists whole, or that lie in a folder it lists whole (git lists a folder whole only when every file in it is untracked and ignored; `--work-tree` overrides a repository's `core.worktree`, and the `-c` options keep its config from running a command during the scan); none when git fails. Project folders are resolved to their real path first and rebased onto home when they lie in home's real path (a folder outside home lists nothing). A repository nested inside another (a `.git` directory or file below it) is checked by its own git. `note` is `last changed N days ago` (`today`, `1 day ago`); `<repository> is in use by <name> (pid <n>)` when a process works in the repository; `in use by <name> (pid <n>)` when a process runs a program from the folder or has a file open in it; for `.venv`/`venv`, `a virtual environment can be in use from outside the project; last changed ...` (never preselected, `rebuildable` false). Otherwise preselected when unchanged for `build_age_days`. `unavailable` (`git not installed`) without a trusted git. |
+| `build-output` | one item per build folder, labelled `<repository>/<folder>` relative to its project folder | `trash` | Runs unnamed only when `categories_on` lists it. See the README for the kinds and the search. Only folders that `git -C <repo> --literal-pathspecs --work-tree=<repo> -c core.fsmonitor=false -c core.untrackedCache=false ls-files --others --ignored --exclude-standard --directory -z -- <candidates>` lists whole, or that lie in a folder it lists whole (git lists a folder whole only when every file in it is untracked and ignored; `--work-tree` overrides a repository's `core.worktree`, and the `-c` options keep its config from running a command during the scan); none when git fails. Project folders are resolved to their real path first and rebased onto home when they lie in home's real path (a folder outside home lists nothing). A repository nested inside another (a `.git` directory or file below it) is checked by its own git. `note` is `last changed N days ago` (`today`, `1 day ago`); `<repository> is in use by <name> (pid <n>)` when a process works in the repository; `in use by <name> (pid <n>)` when a process runs a program from the folder or has a file open in it; for `.venv`/`venv`, `a virtual environment can be in use from outside the project; last changed ...` (never preselected, `rebuildable` false). Otherwise preselected when unchanged for `build_age_days`. `unavailable` (`git not installed`) without a trusted git. In a Cargo `target` changed more recently, each profile folder unchanged for `build_age_days` is an item of its own and preselected; `incremental`, `deps`, `build` and `examples` of the others are listed, not preselected. |
+| `agent-history` | one item per old session, or per leftover folder of one | `trash` | Runs unnamed only when `categories_on` lists it. Claude Code (`~/.claude` and other `~/.claude*` folders: sessions, file history, debug logs) and Codex (`sessions`), unchanged for `history_age_days`. Settings, memory and sign-ins are never listed. |
 
 The internal fingerprint of an item is never serialized.
 
@@ -1157,7 +1158,7 @@ Which items are planned:
 - With no category, every enabled category is scanned (all but those in `categories_off`). Naming categories scans exactly those, even ones switched off in the config.
 - The items cleaned are the ones with `preselected` true. An item held back (its app is running) is left out and listed nowhere in the JSON. With `-i` you pick from all items instead.
 - `flatpak-unused` and `trash` are opt-in: their items are never preselected, so they are planned only when the category is named (or ticked with `-i`). A plain `crumbs clean` never empties the trash. The same holds for `orphan-pkgs`, `flatpak-unused-system` and `snapshots`. `containers` volumes are never preselected, even when the category is named: tick them with `-i`. A volume item has no path, so MCP `select` cannot pick it (naming `containers` in `select` takes the preselected items only).
-- `trash` and `temp` items are always permanent deletes (`delete` actions with `scope` `home-trash`, `drive-trash` and `user-temp`, and the plan's `notes` say so). A trashed folder you cannot empty is `home-trash-root`: it needs administrator rights, the plan's `notes` include `some trashed folders are owned by root: they are deleted with administrator rights`, and a failed escalation exits 5 as for `--system`. With `--permanent`, trash items of the other categories become `delete` too.
+- `trash` and `temp` items are always permanent deletes (`delete` actions with `scope` `home-trash`, `drive-trash` and `user-temp`, and the plan's `notes` say so). A trashed folder you cannot empty is `home-trash-root`: it needs administrator rights, the plan's `notes` include `some trashed folders are owned by root: they are deleted with administrator rights`, and a failed escalation exits 5 as for `--system`. On another drive such an entry has a `note` and is not included by naming `trash`: crumbs uses no root rights there. With `--permanent`, trash items of the other categories become `delete` too.
 - When any action is a `trash`, the plan's `notes` include `space is freed when the trash is emptied (or use --permanent)`.
 
 Refusals:
@@ -1439,10 +1440,10 @@ The history entry that running the Flatpak command leaves (see `history`):
 | `values` | object | Every key below with the value in effect (the default when the file leaves it out): path lists and category lists as arrays of string, `journal_max` as a string, the rest as numbers. |
 | `defaults` | object | The same keys as `values`, each with the value it has when the file leaves it out. |
 | `looks_in` | object | `project_dirs` and `appimage_dirs`: the folders crumbs looks in under these settings that exist here, the built-in ones included. An empty `project_dirs` means the built-in folders; `appimage_dirs` adds to them. |
-| `keys` | array | `{ "key", "kind" }` for each key `config` can change, with `min` (the smallest value it takes) for `days` and `count`. `kind` is `paths`, `categories`, `days`, `count` (both whole numbers) or `size` (digits and an optional `K`, `M`, `G` or `T`, above 0). |
+| `keys` | array | `{ "key", "kind" }` for each key `config` can change, with `min` (the smallest value it takes) for `days` and `count` (`low_space_percent` takes at most 90). `kind` is `paths`, `categories`, `days`, `count` (both whole numbers) or `size` (digits and an optional `K`, `M`, `G` or `T`, above 0). |
 | `changed` | boolean | Present on `set`, `add`, `remove` and `reset`: whether the file changed. Adding an entry that is already there, or removing one that is not, changes nothing. |
 
-The keys are `protect`, `exclude`, `appimage_dirs`, `project_dirs` (paths; each entry starts with `/` or `~/`), `categories_off`, `categories_on` (categories), `temp_age_days`, `log_age_days`, `build_age_days` (days), `snapshots_keep`, `pkg_cache_keep` (count) and `journal_max` (size). `set` takes a number or size key, `add` and `remove` a list key, `reset` any key or `all`. A value that loading the file would drop or replace with a warning is refused with exit 1 and the error envelope (`config change: ...`); nothing is written then. Keys crumbs does not know are kept; comments in the file are not.
+The keys are `protect`, `exclude`, `appimage_dirs`, `project_dirs` (paths; each entry starts with `/` or `~/`), `categories_off`, `categories_on` (categories), `temp_age_days`, `log_age_days`, `build_age_days`, `history_age_days` (days), `low_space_percent`, `snapshots_keep`, `pkg_cache_keep` (count) and `journal_max` (size). `set` takes a number or size key, `add` and `remove` a list key, `reset` any key or `all`. A value that loading the file would drop or replace with a warning is refused with exit 1 and the error envelope (`config change: ...`); nothing is written then. Keys crumbs does not know are kept; comments in the file are not.
 
 ```json
 {
@@ -1465,6 +1466,52 @@ The keys are `protect`, `exclude`, `appimage_dirs`, `project_dirs` (paths; each 
   "errors": []
 }
 ```
+
+## `drives`
+
+`crumbs drives [--json]` lists every mounted drive, read-only. `data`: `low_space_percent` (number, the config key) and `drives`, an array of:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `mount` | string | Where the drive is mounted. A filesystem mounted more than once (btrfs subvolumes) is listed once, at its shortest path. |
+| `also` | array of string | Its other mount points. |
+| `device`, `fstype` | string | As the kernel names them. |
+| `total`, `available`, `used` | number | Bytes. `available` is what you can still write. |
+| `low` | boolean | Whether less than `low_space_percent` of it is free. |
+
+## `big`
+
+`crumbs big [--min <size>] [--unused <days>] [--limit N] [--json]` lists the biggest files in the home folder and on the other mounted drives, largest first. Read-only. `data`: `min` (bytes, the smallest size listed), `found` and `total` (how many files matched and their size together, whatever `--limit` says) and `files`, an array of:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `path` | string | The file. |
+| `size` | number | Bytes that removing it gives back. |
+| `size_shared` | number | Bytes a snapshot or copy still holds. |
+| `kind` | string | `video`, `disk-image`, `vm-disk`, `ai-model`, `app`, `package`, `archive` or `file`. |
+| `drive` | string | The mount point of its drive. |
+| `changed_days`, `unused_days` | number | Days since it changed, and since it was last opened or changed. Drives mounted with `noatime` do not record opening. |
+| `can_trash` | boolean | Whether `--trash` takes it. |
+| `why` | string | Present only when `can_trash` is false: the reason. |
+
+`crumbs big --trash <path> --yes --json` moves one of them to the trash. `data` is that of `clean`. A file with `can_trash` false is refused with exit 1 and the error envelope.
+
+## `advice`
+
+`crumbs advice [--json]` names space that crumBS sees but does not clean itself. Read-only. `data`: `advice`, an array of:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | string | `git-large`, `swap-beside-zram`, `kernels`, `flatpak-runtimes`, `app-trash` or `safety-copy`. More may be added. |
+| `title`, `detail` | string | What it is and what can be done. |
+| `bytes` | number or null | What it holds, when known. Not all of it may come back. |
+| `path` | string or null | The file or folder it is about. |
+| `app` | string or null | The app that deals with it, by command name. |
+| `command` | string or null | A command to run by hand. |
+
+## `watch`
+
+`crumbs watch --status --json` says whether the low-space warning is on, and `crumbs watch --enable --json` and `--disable --json` switch it. `data`: `enabled` (boolean). A failure to switch is exit 1 with the error envelope. Plain `crumbs watch`, which the user service runs, has no JSON output.
 
 ## MCP tools (`crumbs mcp`)
 

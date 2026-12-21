@@ -1,13 +1,15 @@
 //! The bloat model: categories of reclaimable space, the scanner registry
 //! and the parallel scan driver.
 
+mod agents;
 mod app;
 mod appimage;
 mod aur;
 mod aur_trees;
 mod browser;
-mod build;
+pub(crate) mod build;
 mod cache;
+mod cargo_target;
 mod containers;
 mod dev;
 mod flatpak;
@@ -54,6 +56,7 @@ pub enum Category {
     AppCache,
     Containers,
     BuildOutput,
+    AgentHistory,
     PkgCache,
     OrphanPkgs,
     Journal,
@@ -64,7 +67,7 @@ pub enum Category {
 }
 
 impl Category {
-    pub const ALL: [Category; 20] = [
+    pub const ALL: [Category; 21] = [
         Category::Cache,
         Category::Thumbnails,
         Category::Trash,
@@ -78,6 +81,7 @@ impl Category {
         Category::AppCache,
         Category::Containers,
         Category::BuildOutput,
+        Category::AgentHistory,
         Category::PkgCache,
         Category::OrphanPkgs,
         Category::Journal,
@@ -102,6 +106,7 @@ impl Category {
             Category::AppCache => "app-cache",
             Category::Containers => "containers",
             Category::BuildOutput => "build-output",
+            Category::AgentHistory => "agent-history",
             Category::PkgCache => "pkg-cache",
             Category::OrphanPkgs => "orphan-pkgs",
             Category::Journal => "journal",
@@ -140,15 +145,16 @@ impl Category {
     }
 
     /// Whether the category runs unnamed only when `categories_on` lists
-    /// it: `build-output`, which reaches into your projects. A config's
-    /// `categories_off` cannot switch it on.
+    /// it: `build-output`, which reaches into your projects, and
+    /// `agent-history`, which is your own conversations. A config's
+    /// `categories_off` cannot switch them on.
     pub fn opt_in_only(self) -> bool {
-        self == Category::BuildOutput
+        matches!(self, Category::BuildOutput | Category::AgentHistory)
     }
 
     /// Whether the category is enabled when the config doesn't say.
     pub fn default_on(self) -> bool {
-        !matches!(self, Category::DevCache | Category::BuildOutput)
+        self != Category::DevCache && !self.opt_in_only()
     }
 }
 
@@ -290,6 +296,7 @@ pub fn scanners() -> Vec<Box<dyn Scanner>> {
         Box::new(app::AppCacheScanner),
         Box::new(containers::ContainersScanner),
         Box::new(build::BuildOutputScanner),
+        Box::new(agents::AgentHistoryScanner),
         Box::new(system::PkgCacheScanner),
         Box::new(system::OrphanPkgsScanner),
         Box::new(system::JournalScanner),

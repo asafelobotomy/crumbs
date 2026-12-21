@@ -17,6 +17,11 @@ label = "Space you can free"
 keywords = ["disk", "storage", "cache", "clean", "free"]
 
 [[setting]]
+id = "big-files"
+label = "Big files"
+keywords = ["large", "biggest", "files", "disk", "unused", "old"]
+
+[[setting]]
 id = "system-space"
 label = "System space"
 keywords = ["disk", "packages", "logs", "journal", "system", "cleanup"]
@@ -47,6 +52,25 @@ id = "scan"
 argv = ["/usr/bin/crumbs", "scan", "--json"]
 output = "json"
 timeout_ms = 180000
+
+[[command]]
+id = "drives"
+argv = ["/usr/bin/crumbs", "drives", "--json"]
+output = "json"
+timeout_ms = 10000
+
+[[command]]
+id = "advice"
+argv = ["/usr/bin/crumbs", "advice", "--json"]
+output = "json"
+timeout_ms = 180000
+
+[[command]]
+id = "big"
+argv = ["/usr/bin/crumbs", "big", "--min", "100000000", "--limit", "100", "--json", "--unused"]
+output = "json"
+timeout_ms = 180000
+args = [{ name = "unused", pattern = '^(0|30|180|365)$' }]
 
 [[command]]
 id = "scan-system"
@@ -121,7 +145,7 @@ id = "config-set"
 argv = ["/usr/bin/crumbs", "config", "set", "--json"]
 output = "json"
 timeout_ms = 30000
-args = [{ name = "key", pattern = '^(temp_age_days|log_age_days|build_age_days|snapshots_keep|pkg_cache_keep|journal_max)$' }, { name = "value", pattern = '^[0-9]{1,15}[KMGT]?$' }]
+args = [{ name = "key", pattern = '^(temp_age_days|log_age_days|build_age_days|history_age_days|low_space_percent|snapshots_keep|pkg_cache_keep|journal_max)$' }, { name = "value", pattern = '^[0-9]{1,15}[KMGT]?$' }]
 
 [[command]]
 id = "config-add"
@@ -142,7 +166,7 @@ id = "config-reset"
 argv = ["/usr/bin/crumbs", "config", "reset", "--json"]
 output = "json"
 timeout_ms = 30000
-args = [{ name = "key", pattern = '^(temp_age_days|log_age_days|build_age_days|snapshots_keep|pkg_cache_keep|journal_max|protect|exclude|appimage_dirs|project_dirs|categories_off|categories_on)$' }]
+args = [{ name = "key", pattern = '^(temp_age_days|log_age_days|build_age_days|history_age_days|low_space_percent|snapshots_keep|pkg_cache_keep|journal_max|protect|exclude|appimage_dirs|project_dirs|categories_off|categories_on)$' }]
 
 [[command]]
 id = "config-reset-all"
@@ -150,6 +174,25 @@ argv = ["/usr/bin/crumbs", "config", "reset", "all", "--json"]
 output = "json"
 timeout_ms = 30000
 confirm = "Put every crumBS setting back to its default? Your folder lists are emptied too."
+
+# The low-space warning: a user service of crumBS, off until it is switched on here.
+[[command]]
+id = "watch-status"
+argv = ["/usr/bin/crumbs", "watch", "--status", "--json"]
+output = "json"
+timeout_ms = 10000
+
+[[command]]
+id = "watch-on"
+argv = ["/usr/bin/crumbs", "watch", "--enable", "--json"]
+output = "json"
+timeout_ms = 30000
+
+[[command]]
+id = "watch-off"
+argv = ["/usr/bin/crumbs", "watch", "--disable", "--json"]
+output = "json"
+timeout_ms = 30000
 
 # Writes. Each one asks first (confirm), is named by a category, a path, a batch or an app id
 # that crumbs itself printed, and always answers with a full JSON envelope, whatever the exit
@@ -160,7 +203,7 @@ id = "clean"
 argv = ["/usr/bin/crumbs", "clean", "--yes", "--json"]
 output = "json"
 timeout_ms = 600000
-args = [{ name = "category", pattern = '^(appimage-old|logs|build-output)$' }]
+args = [{ name = "category", pattern = '^(appimage-old|logs|build-output|agent-history)$' }]
 confirm = "Clean up %s? Items go to the trash, and crumBS can put them back."
 
 [[command]]
@@ -185,7 +228,7 @@ id = "item-trash"
 argv = ["/usr/bin/crumbs", "clean", "--yes", "--json", "--item"]
 output = "json"
 timeout_ms = 600000
-args = [{ name = "path", pattern = '^/[^\x00-\x1f\x7f]+$' }, { name = "category", pattern = '^(appimage-old|logs|build-output)$' }]
+args = [{ name = "path", pattern = '^/[^\x00-\x1f\x7f]+$' }, { name = "category", pattern = '^(appimage-old|logs|build-output|agent-history)$' }]
 confirm = "Move %s to the trash?"
 
 [[command]]
@@ -195,6 +238,14 @@ output = "json"
 timeout_ms = 600000
 args = [{ name = "path", pattern = '^/[^\x00-\x1f\x7f]+$' }, { name = "category", pattern = '^(cache|thumbnails|browser-cache|dev-cache|app-cache|trash|temp|aur-build|containers|flatpak-unused)$' }]
 confirm = "Delete %s for good?"
+
+[[command]]
+id = "big-trash"
+argv = ["/usr/bin/crumbs", "big", "--yes", "--json", "--trash"]
+output = "json"
+timeout_ms = 600000
+args = [{ name = "path", pattern = '^/[^\x00-\x1f\x7f]+$' }]
+confirm = "Move %s to the trash?"
 
 # `--select` is the last fixed argument: the path follows as its own argument.
 [[command]]

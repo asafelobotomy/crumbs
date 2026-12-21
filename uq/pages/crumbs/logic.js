@@ -5,7 +5,7 @@
 // wrong type becomes an empty or "couldn't read" result, lists are capped and strings are cut.
 
 // Caches rebuild themselves, so cleaning them deletes for good: the trash would free nothing.
-var USER_TRASH = ["appimage-old", "logs", "build-output"];
+var USER_TRASH = ["appimage-old", "logs", "build-output", "agent-history"];
 var USER_FOR_GOOD = ["cache", "thumbnails", "browser-cache", "dev-cache", "app-cache", "trash", "temp", "aur-build", "containers", "flatpak-unused"];
 var SYSTEM = ["pkg-cache", "orphan-pkgs", "journal", "coredumps", "system-temp", "flatpak-unused-system", "snapshots"];
 /// System categories that a plain system cleanup skips: they run only when named.
@@ -35,6 +35,7 @@ var LABELS = {
     "app-cache": "Caches of web-based apps",
     "containers": "Unused container images and volumes",
     "build-output": "Build folders in your projects",
+    "agent-history": "Old AI coding chats",
     "pkg-cache": "Downloaded package files",
     "orphan-pkgs": "Packages nothing needs",
     "journal": "System logs",
@@ -56,7 +57,7 @@ var SOURCES = {
 
 var APP_PATTERN = "^(pacman|dpkg|rpm|snap|flatpak|appimage|unmanaged):[^\\x00-\\x1f\\x7f]{1,400}$";
 /// The keys `crumbs config` changes (crumbs-core config::edit::KEYS), split by kind.
-var NUMBER_KEYS = ["temp_age_days", "log_age_days", "build_age_days", "snapshots_keep", "pkg_cache_keep", "journal_max"];
+var NUMBER_KEYS = ["temp_age_days", "log_age_days", "build_age_days", "history_age_days", "low_space_percent", "snapshots_keep", "pkg_cache_keep", "journal_max"];
 var LIST_KEYS = ["protect", "exclude", "appimage_dirs", "project_dirs", "categories_off", "categories_on"];
 /// A path or pattern (from / or ~/), or a category name.
 var LIST_ENTRY = "^(~|~/[^\\x00-\\x1f\\x7f]*|/[^\\x00-\\x1f\\x7f]*|[a-z][a-z-]{0,39})$";
@@ -69,6 +70,10 @@ var PATTERNS = {
     "clean": { "category": "^(" + USER_TRASH.join("|") + ")$" },
     "clean-for-good": { "category": "^(" + USER_FOR_GOOD.join("|") + ")$" },
     "config-reset-all": {},
+    "watch-on": {},
+    "watch-off": {},
+    "big": { "unused": "^(0|30|180|365)$" },
+    "big-trash": { "path": "^/[^\\x00-\\x1f\\x7f]+$" },
     "clean-system": { "category": "^(" + SYSTEM.join("|") + ")$" },
     "item-trash": { "path": "^/[^\\x00-\\x1f\\x7f]+$", "category": "^(" + USER_TRASH.join("|") + ")$" },
     "item-for-good": { "path": "^/[^\\x00-\\x1f\\x7f]+$", "category": "^(" + USER_FOR_GOOD.join("|") + ")$" },
@@ -255,46 +260,6 @@ function categories(scanData) {
         });
     }
     return out;
-}
-
-function emptyView() {
-    return { rows: [], unavailable: "", switchedOff: [], problem: "", total: 0, totalText: "" };
-}
-
-/// What a space section shows for a `scan` (or `scan --system`) result: the rows to list, a
-/// line for what isn't on this computer, a line for what crumbs has switched off, and a
-/// `problem` when the answer couldn't be read.
-function spaceView(result) {
-    var env = envelope(result);
-    var view = emptyView();
-    if (!env.data || !Array.isArray(env.data.categories)) {
-        view.problem = env.cli || env.error || "crumBS gave an answer this page can't read.";
-        return view;
-    }
-    var unavailable = [];
-    var off = [];
-    var all = categories(env.data);
-    for (var i = 0; i < all.length; i++) {
-        if (all[i].skipped)
-            off.push(all[i]);
-        else if (all[i].unavailable !== null)
-            unavailable.push(all[i].label);
-        else
-            view.rows.push(all[i]);
-    }
-    // How big each row is next to the biggest (for its bar), and the sum of them all.
-    var biggest = 0;
-    for (var r = 0; r < view.rows.length; r++) {
-        view.total += view.rows[r].total;
-        biggest = Math.max(biggest, view.rows[r].total);
-    }
-    for (var b = 0; b < view.rows.length; b++)
-        view.rows[b].share = biggest > 0 ? view.rows[b].total / biggest : 0;
-    view.totalText = view.total > 0 ? size(view.total) : "Nothing to free";
-    if (unavailable.length > 0)
-        view.unavailable = "Not on this computer: " + unavailable.join(", ");
-    view.switchedOff = off;
-    return view;
 }
 
 /// The UTF-8 length of `text`, as uQ counts an argument.

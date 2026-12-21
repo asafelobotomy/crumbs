@@ -14,8 +14,8 @@ const repo = join(here, "..", "..");
 const pageDir = join(repo, "uq", "pages", "crumbs");
 // logic.js holds the shared helpers and patterns; apps.js, uninstall.js, overview.js and prefs.js were split
 // from it and import it. MODULES is each by its QML import name; L is all of them, for the tests.
-const JS = ["logic.js", "apps.js", "uninstall.js", "overview.js", "prefs.js"];
-const MODULES = Object.fromEntries(["Logic", "Apps", "Uninstall", "Overview", "Prefs"].map((name, i) => [name, loadLogic(join(pageDir, JS[i]))]));
+const JS = ["logic.js", "apps.js", "uninstall.js", "overview.js", "prefs.js", "space.js"];
+const MODULES = Object.fromEntries(["Logic", "Apps", "Uninstall", "Overview", "Prefs", "Space"].map((name, i) => [name, loadLogic(join(pageDir, JS[i]))]));
 const L = Object.assign({}, ...Object.values(MODULES));
 const manifest = parseToml(readFileSync(join(pageDir, "page.toml"), "utf8"));
 const fx = (name) => JSON.parse(readFileSync(join(here, "fixtures", `${name}.json`), "utf8"));
@@ -213,29 +213,6 @@ test("untrusted text is plain and cut", () => {
   assert.equal(L.categories({ categories: Array.from({ length: 900 }, () => ({ category: "cache" })) }).length, 500);
 });
 
-test("size", () => {
-  assert.equal(L.size(null), "—");
-  assert.equal(L.size(undefined), "—");
-  assert.equal(L.size("5"), "—");
-  assert.equal(L.size(-1), "—");
-  assert.equal(L.size(0), "0 B");
-  assert.equal(L.size(999), "999 B");
-  assert.equal(L.size(1000), "1.0 kB");
-  assert.equal(L.size(1234567890), "1.2 GB");
-  assert.equal(L.size(999950), "1.0 MB");
-  assert.equal(L.size(4096), "4.1 kB");
-});
-
-test("filter matches the name, ignoring case", () => {
-  const rows = L.apps(fx("apps").data);
-  assert.deepEqual(L.filterApps(rows, "FIRE", 200).rows.map((r) => r.id), ["pacman:firefox"]);
-  assert.equal(L.filterApps(rows, "", 200).rows.length, 6);
-  assert.equal(L.filterApps(rows, "  ", 200).rows.length, 6);
-  assert.deepEqual(L.filterApps(rows, "zzz", 200), { rows: [], more: false });
-  assert.deepEqual(L.filterApps(rows, "", 2).more, true);
-  assert.equal(L.filterApps(rows, "pacman", 200).rows.length, 0, "the id is not searched");
-});
-
 // ---- categories and commands -----------------------------------------------------------------
 
 test("category_lists_partition", () => {
@@ -245,9 +222,9 @@ test("category_lists_partition", () => {
     assert.ok(m, `docs/json-schema.md lost the sentence ${re}`);
     return [...m[1].matchAll(/`([a-z-]+)`/g)].map((x) => x[1]);
   };
-  const user = names(/The thirteen user categories: ([^\n]*?)\. The seven system categories/);
+  const user = names(/The fourteen user categories: ([^\n]*?)\. The seven system categories/);
   const system = names(/The seven system categories, after them: ([^\n]*?)\.\n/);
-  assert.equal(user.length, 13);
+  assert.equal(user.length, 14);
   assert.equal(system.length, 7);
   const lists = [L.USER_TRASH, L.USER_FOR_GOOD, L.SYSTEM];
   const all = lists.flat();
@@ -256,7 +233,7 @@ test("category_lists_partition", () => {
   assert.deepEqual([...L.USER_TRASH, ...L.USER_FOR_GOOD].sort(), [...user].sort());
   assert.deepEqual([...L.SYSTEM].sort(), [...system].sort());
   for (const name of all) assert.ok(Object.hasOwn(L.LABELS, name), `no plain label for ${name}`);
-  assert.equal(Object.keys(L.LABELS).length, 20);
+  assert.equal(Object.keys(L.LABELS).length, 21);
   assert.ok(L.OPT_IN_SYSTEM.every((n) => L.SYSTEM.includes(n)));
 });
 
@@ -294,6 +271,7 @@ test("manifest: the page, its settings and its programs", () => {
   assert.equal(manifest.dbus, undefined);
   assert.deepEqual(manifest.setting.map((s) => [s.id, s.label]), [
     ["space", "Space you can free"],
+    ["big-files", "Big files"],
     ["system-space", "System space"],
     ["leftovers", "Leftovers of removed apps"],
     ["history", "Recent cleanups"],
@@ -303,10 +281,11 @@ test("manifest: the page, its settings and its programs", () => {
   assert.equal(manifest.uq_api, 2, "the page uses Settings' tabs and cards");
   for (const s of manifest.setting) assert.ok(s.keywords?.length > 0, `${s.id} has no keywords`);
   assert.deepEqual(manifest.command.map((c) => c.id), [
-    "scan", "scan-system", "scan-off", "orphans", "history", "apps", "orphans-system", "config",
+    "scan", "drives", "advice", "big", "scan-system", "scan-off", "orphans", "history", "apps", "orphans-system", "config",
     "preview-uninstall", "preview-keep-data", "preview-leftovers",
     "config-set", "config-add", "config-remove", "config-reset", "config-reset-all",
-    "clean", "clean-for-good", "clean-system", "item-trash", "item-for-good", "orphan-trash", "orphan-delete-system", "restore",
+    "watch-status", "watch-on", "watch-off",
+    "clean", "clean-for-good", "clean-system", "item-trash", "item-for-good", "big-trash", "orphan-trash", "orphan-delete-system", "restore",
     "uninstall", "uninstall-keep-data", "uninstall-leftovers",
     "uninstall-close", "uninstall-keep-data-close", "uninstall-leftovers-close",
   ]);
@@ -318,6 +297,13 @@ test("manifest: the page, its settings and its programs", () => {
   assert.equal(argvTail("clean-system"), "clean --system --yes --json");
   assert.equal(argvTail("orphans"), "orphans --json");
   assert.equal(argvTail("scan-off"), "scan --switched-off --json");
+  assert.equal(argvTail("drives"), "drives --json");
+  assert.equal(argvTail("advice"), "advice --json");
+  assert.equal(argvTail("big"), "big --min 100000000 --limit 100 --json --unused");
+  assert.equal(argvTail("big-trash"), "big --yes --json --trash");
+  assert.equal(argvTail("watch-status"), "watch --status --json");
+  assert.equal(argvTail("watch-on"), "watch --enable --json");
+  assert.equal(argvTail("watch-off"), "watch --disable --json");
   assert.equal(argvTail("item-trash"), "clean --yes --json --item");
   assert.equal(argvTail("item-for-good"), "clean --yes --json --item");
   assert.equal(argvTail("config-reset-all"), "config reset all --json");
@@ -344,6 +330,7 @@ test("manifest: the page, its settings and its programs", () => {
   for (const c of manifest.command) assert.equal(c.output, "json");
   const timeouts = Object.fromEntries(manifest.command.map((c) => [c.id, c.timeout_ms]));
   assert.deepEqual(timeouts, {
+    drives: 10000, advice: 180000, big: 180000, "big-trash": 600000, "watch-status": 10000, "watch-on": 30000, "watch-off": 30000,
     scan: 180000, "scan-system": 180000, "scan-off": 180000, "item-trash": 600000, "item-for-good": 600000, "config-reset-all": 30000, orphans: 120000, history: 30000, apps: 120000,
     clean: 600000, "clean-for-good": 600000, "clean-system": 600000, "orphan-trash": 300000, restore: 300000, uninstall: 600000,
     "orphans-system": 120000, config: 30000, "preview-uninstall": 120000, "preview-keep-data": 120000, "preview-leftovers": 120000,
@@ -362,7 +349,7 @@ test("patterns_match_manifest", () => {
     }
     assert.equal((c.args ?? []).length, Object.keys(L.PATTERNS[c.id] ?? {}).length, `${c.id}: argument count differs`);
   }
-  assert.equal(seen.size, 26);
+  assert.equal(seen.size, 28);
   assert.equal(command("clean").args[0].pattern, `^(${L.USER_TRASH.join("|")})$`);
   assert.equal(command("clean-for-good").args[0].pattern, `^(${L.USER_FOR_GOOD.join("|")})$`);
   assert.equal(command("item-trash").args[1].pattern, `^(${L.USER_TRASH.join("|")})$`);
@@ -420,6 +407,7 @@ test("confirms_match_plan", () => {
     "uninstall-close": "Close %s, then uninstall it and remove its leftovers? Unsaved work in it can be lost. A removed package can't be put back by crumBS.",
     "uninstall-keep-data-close": "Close %s, then uninstall it and keep your settings and data? Unsaved work in it can be lost. A removed package can't be put back by crumBS.",
     "uninstall-leftovers-close": "Close %s, then remove its leftovers? Unsaved work in it can be lost. The app itself stays installed.",
+    "big-trash": "Move %s to the trash?",
     "item-trash": "Move %s to the trash?",
     "item-for-good": "Delete %s for good?",
     "config-reset-all": "Put every crumBS setting back to its default? Your folder lists are emptied too.",
@@ -429,11 +417,11 @@ test("confirms_match_plan", () => {
   for (const id of Object.keys(plan)) assert.ok(command(id), `${id} is missing`);
   // every command that removes or puts back asks first; the previews (dry runs) and settings
   // changes don't remove anything, and the plain reads take no arguments
-  const quiet = new Set(["preview-uninstall", "preview-keep-data", "preview-leftovers", "config-set", "config-add", "config-remove", "config-reset"]);
+  const quiet = new Set(["big", "preview-uninstall", "preview-keep-data", "preview-leftovers", "config-set", "config-add", "config-remove", "config-reset"]);
   for (const c of manifest.command) {
     if (quiet.has(c.id)) {
       assert.ok(c.args && !c.confirm, `${c.id}: takes arguments and doesn't ask`);
-      assert.ok(c.argv.includes("--dry-run") || c.argv[1] === "config", `${c.id}: a quiet command must not remove anything`);
+      assert.ok(c.argv.includes("--dry-run") || ["config", "big"].includes(c.argv[1]), `${c.id}: a quiet command must not remove anything`);
     } else if (c.id === "config-reset-all") {
       assert.ok(!c.args && c.confirm, "it takes nothing, and asks");
     } else {

@@ -48,7 +48,7 @@ fn scan_switched_off_scans_only_those() {
         .iter()
         .map(|c| c["category"].as_str().unwrap())
         .collect();
-    assert_eq!(names, ["dev-cache", "build-output"]);
+    assert_eq!(names, ["dev-cache", "build-output", "agent-history"]);
     let dev = &v["data"]["categories"][0];
     assert_eq!(dev["skipped"], false);
     assert_eq!(dev["items"].as_array().unwrap().len(), 1);

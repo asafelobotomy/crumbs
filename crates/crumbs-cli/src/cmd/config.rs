@@ -23,7 +23,8 @@ pub enum ConfigCmd {
         json: bool,
     },
     /// Set a number or size: temp_age_days, log_age_days, build_age_days,
-    /// snapshots_keep, pkg_cache_keep or journal_max
+    /// history_age_days, low_space_percent, snapshots_keep, pkg_cache_keep
+    /// or journal_max
     Set {
         key: String,
         value: String,
@@ -99,6 +100,8 @@ pub fn values(env: &Env, cfg: &Config) -> Value {
         "temp_age_days": cfg.temp_age_days,
         "log_age_days": cfg.log_age_days,
         "build_age_days": cfg.build_age_days,
+        "history_age_days": cfg.history_age_days,
+        "low_space_percent": cfg.low_space_percent,
         "snapshots_keep": cfg.snapshots_keep,
         "pkg_cache_keep": cfg.pkg_cache_keep,
         "journal_max": cfg.journal_max,

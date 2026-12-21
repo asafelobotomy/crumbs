@@ -58,23 +58,50 @@ const DRIVE_TYPES: [&str; 14] = [
     "ntfs", "ntfs3", "fuseblk",
 ];
 
-/// The in-system mount points of the mounted drives other than `/`, each
-/// once, in mountinfo order. Network and virtual filesystems are left out.
-/// Empty when mountinfo cannot be read.
-pub(crate) fn drive_mounts(env: &Env) -> Vec<PathBuf> {
+/// One mount of a drive.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct DriveMount {
+    /// The kernel's number for the filesystem (`0:28`): the same for every
+    /// subvolume and bind mount of it.
+    pub id: String,
+    pub mount: PathBuf,
+    pub device: String,
+    pub fstype: String,
+}
+
+/// Every mount of a disk filesystem, in mountinfo order. Network and
+/// virtual filesystems are left out. Empty when mountinfo cannot be read.
+pub(crate) fn drive_mount_table(env: &Env) -> Vec<DriveMount> {
     let data = fs::read(env.sys("/proc/self/mountinfo")).unwrap_or_default();
+    data.split(|b| *b == b'\n')
+        .filter(|l| !l.is_empty())
+        .filter_map(|line| {
+            let text = String::from_utf8_lossy(line);
+            let id = text.split(' ').nth(2)?.to_string();
+            let mut after = text.split(' ').skip_while(|f| *f != "-").skip(1);
+            let fstype = after
+                .next()
+                .filter(|t| DRIVE_TYPES.contains(t))?
+                .to_string();
+            let device = after.next().unwrap_or_default().to_string();
+            let mount = env.unsys(&parse_mount_point(line)?);
+            is_canonical(&mount).then_some(DriveMount {
+                id,
+                mount,
+                device,
+                fstype,
+            })
+        })
+        .collect()
+}
+
+/// The in-system mount points of the mounted drives other than `/`, each
+/// once.
+pub(crate) fn drive_mounts(env: &Env) -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = Vec::new();
-    for line in data.split(|b| *b == b'\n').filter(|l| !l.is_empty()) {
-        let text = String::from_utf8_lossy(line);
-        let mut after = text.split(' ').skip_while(|f| *f != "-").skip(1);
-        if !after.next().is_some_and(|t| DRIVE_TYPES.contains(&t)) {
-            continue;
-        }
-        let Some(mount) = parse_mount_point(line).map(|m| env.unsys(&m)) else {
-            continue;
-        };
-        if mount != Path::new("/") && is_canonical(&mount) && !out.contains(&mount) {
-            out.push(mount);
+    for m in drive_mount_table(env) {
+        if m.mount != Path::new("/") && !out.contains(&m.mount) {
+            out.push(m.mount);
         }
     }
     out
