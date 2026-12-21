@@ -19,7 +19,8 @@ QQC2.Frame {
 
     /// A kind that is switched off: shown faded, with a button that includes it again.
     property bool off: false
-    property bool opened: false
+    /// Kept by the page: a re-read replaces the rows, and an open one stays open.
+    readonly property bool opened: !!row.host && row.host.openRows[row.key] === true
 
     /// Called when a cleanup finished (not cancelled): the section reads its space again. It is
     /// the section's own function, so it still works if a re-read has replaced this row.
@@ -83,7 +84,7 @@ QQC2.Frame {
                         text: row.opened ? "Hide what's in it" : "Show what's in it"
                         flat: true
                         visible: row.item.items > 0
-                        onClicked: row.opened = !row.opened
+                        onClicked: row.host.toggleRow(row.key)
                     }
                     QQC2.Button {
                         text: row.cleanText

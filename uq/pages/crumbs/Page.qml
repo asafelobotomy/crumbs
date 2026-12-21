@@ -24,8 +24,14 @@ SettingsPage {
     /// What each write said, by row key: {message, manual, detail, failed}.
     property var notes: ({})
     property var openedWith: null
+    /// The keys of the kinds whose "Show what's in it" is open.
+    property var openRows: ({})
 
     pageId: "crumbs"
+
+    function toggleRow(key) {
+        page.openRows = Logic.withNote(page.openRows, key, page.openRows[key] !== true);
+    }
 
     function noteFor(key) {
         return page.notes[key] || null;
