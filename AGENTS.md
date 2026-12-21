@@ -8,7 +8,7 @@ Lists installed apps across pacman, dpkg, rpm, Flatpak, Snap, AppImages and unma
 - Test: `cargo test --workspace --all-features --locked`. Everything runs inside fixture trees (`crumbs_core::testing::FixtureTree`); no test touches the real home or package database.
 - Release build check: `cargo build --workspace --release --locked` (release compiles out the test hooks).
 - Licences: `scripts/check-licenses.sh`. Other distros: `scripts/distro-check.sh` (podman).
-- Release artifacts: `scripts/release.sh <version>`; see README, "Releasing". Never tag, push a tag, publish a release or push to the AUR unless the user asks.
+- Release artifacts: `scripts/release.sh <version>`; see README, "Releasing". Release without asking once user-facing changes are on `main` and CI is green: merge a pull request with the version bump and its `CHANGELOG.md` section, let `tag-release.yml` tag it, confirm `release.yml` succeeds, then push the workflow's `aur` artifact to both AUR packages.
 
 ## Layout
 - `crates/crumbs-core`: inventory (`sources/`), rules (`rules/`, `data/rules/apps.toml`), leftovers and orphans (`leftovers/`), bloat scanners (`bloat/`), planning (`plan/`, `removal/`), safety checks (`safety/`), execution (`executor/`), privilege batch (`privilege/`), history and restore.
