@@ -12,10 +12,10 @@ import { parseToml } from "./toml-lite.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, "..", "..");
 const pageDir = join(repo, "uq", "pages", "crumbs");
-// logic.js holds the shared helpers and patterns; apps.js, uninstall.js and overview.js were split
+// logic.js holds the shared helpers and patterns; apps.js, uninstall.js, overview.js and prefs.js were split
 // from it and import it. MODULES is each by its QML import name; L is all of them, for the tests.
-const JS = ["logic.js", "apps.js", "uninstall.js", "overview.js"];
-const MODULES = Object.fromEntries(["Logic", "Apps", "Uninstall", "Overview"].map((name, i) => [name, loadLogic(join(pageDir, JS[i]))]));
+const JS = ["logic.js", "apps.js", "uninstall.js", "overview.js", "prefs.js"];
+const MODULES = Object.fromEntries(["Logic", "Apps", "Uninstall", "Overview", "Prefs"].map((name, i) => [name, loadLogic(join(pageDir, JS[i]))]));
 const L = Object.assign({}, ...Object.values(MODULES));
 const manifest = parseToml(readFileSync(join(pageDir, "page.toml"), "utf8"));
 const fx = (name) => JSON.parse(readFileSync(join(here, "fixtures", `${name}.json`), "utf8"));
@@ -65,11 +65,12 @@ test("configView reads config show, and the category switches change the right l
     temp_age_days: 3, log_age_days: 14, build_age_days: 7, snapshots_keep: 3, pkg_cache_keep: 0, journal_max: "1G",
   } } } });
   assert.equal(v.problem, "");
-  assert.deepEqual(v.numbers.map((n) => n.key), L.NUMBER_KEYS);
-  assert.equal(v.numbers[0].value, 3);
-  assert.equal(v.numbers[4].value, 0);
-  assert.equal(v.numbers[5].value, "1G");
-  assert.deepEqual(v.lists[0].entries, ["~/Games"]);
+  assert.deepEqual(Object.keys(v.numbers), L.NUMBER_KEYS);
+  assert.equal(v.numbers.temp_age_days.value, 3);
+  assert.equal(v.numbers.pkg_cache_keep.value, 0);
+  assert.equal(v.numbers.journal_max.value, "1G");
+  assert.equal(v.numbers.temp_age_days.changed, false, "without defaults nothing is called changed");
+  assert.deepEqual(v.lists.protect.entries, ["~/Games"]);
   assert.equal(L.categoryOn("dev-cache", v), false);
   assert.equal(L.categoryOn("cache", v), true, "categories_on wins");
   assert.equal(L.categoryOn("build-output", v), false, "build-output only when listed on");
@@ -91,7 +92,72 @@ test("configView reads config show, and the category switches change the right l
   assert.notEqual(L.argsProblem("orphan-delete-system", ["/home/u/x"]), "");
   assert.notEqual(L.argsProblem("orphan-delete-system", ["/etc/x"]), "");
   assert.ok(L.configView({ error: "timed out" }).problem !== "");
-  assert.deepEqual(L.userCategories().map((c) => c.category), [...L.USER_TRASH, ...L.USER_FOR_GOOD]);
+});
+
+test("configView says what differs from the defaults, and where crumBS looks", () => {
+  const defaults = { temp_age_days: 7, log_age_days: 14, build_age_days: 7, snapshots_keep: 3, pkg_cache_keep: 2, journal_max: "500M" };
+  const values = { protect: [], exclude: [], appimage_dirs: [], project_dirs: [], categories_off: ["dev-cache"], categories_on: [], ...defaults };
+  const read = (changes) => L.configView({ code: 0, output: { data: { path: "~/c", values: { ...values, ...changes }, defaults,
+    looks_in: { project_dirs: ["~/Projects", "~/src"], appimage_dirs: [] } } } });
+  assert.equal(read({}).changed, 0);
+  assert.equal(read({}).lists.project_dirs.note, "Using the usual folders: ~/Projects, ~/src");
+  assert.equal(read({}).lists.appimage_dirs.note, "None of the usual folders are here.");
+  const v = read({ temp_age_days: 1, journal_max: "2G", exclude: ["~/x"], categories_off: ["dev-cache", "journal"], categories_on: ["build-output"] });
+  assert.equal(v.changed, 5);
+  assert.equal(v.numbers.temp_age_days.defaultText, "7 days");
+  assert.equal(v.numbers.journal_max.defaultText, "500 MB");
+  assert.equal(v.numbers.log_age_days.changed, false);
+  assert.equal(L.valueText("temp_age_days", 1), "1 day");
+});
+
+test("a log size is a number and a unit, and goes back the same", () => {
+  assert.deepEqual(L.sizeParts("500M"), { count: 500, unit: "MB" });
+  assert.deepEqual(L.sizeParts("2G"), { count: 2, unit: "GB" });
+  assert.deepEqual(L.sizeParts("1T"), { count: 1024, unit: "GB" });
+  assert.deepEqual(L.sizeParts("1048577"), { count: 2, unit: "MB" });
+  assert.deepEqual(L.sizeParts("10K"), { count: 1, unit: "MB" });
+  assert.equal(L.sizeValue(500, "MB"), "500M");
+  assert.equal(L.sizeValue(2, "GB"), "2G");
+});
+
+test("every kind of file has a switch, an icon and a line about it", () => {
+  assert.deepEqual([...L.kinds(false), ...L.kinds(true)].map((k) => k.category).sort(), [...L.USER_TRASH, ...L.USER_FOR_GOOD, ...L.SYSTEM].sort());
+  for (const k of [...L.kinds(false), ...L.kinds(true)]) assert.ok(L.KIND_TEXT[k.category] && k.help.length > 20, k.category);
+  assert.match(L.kinds(false).find((k) => k.category === "dev-cache").help, /Off unless you switch it on/);
+  for (const c of L.OFF_BY_DEFAULT) assert.equal(L.argsProblem(...L.includeStep(c)), "");
+});
+
+test("a picked folder is its path; anything else is nothing", () => {
+  assert.equal(L.folderPath("file:///home/u/My%20Files"), "/home/u/My Files");
+  assert.equal(L.folderPath("smb://host/x"), "");
+  assert.equal(L.folderPath("file:///%zz"), "");
+});
+
+test("itemRows: what is in a category, and what can be cleaned one by one", () => {
+  const v = L.itemRows("cache", [{ label: "Brave", path: "/home/u/.cache/Brave", size: 2000, note: "running" }, { label: "image x", path: null, size: null }, 5]);
+  assert.deepEqual(v.rows, [
+    { path: "/home/u/.cache/Brave", name: "Brave", where: "~/.cache/Brave", sizeText: "2.0 kB", note: "running", command: "item-for-good" },
+    { path: null, name: "image x", where: "", sizeText: "—", note: "", command: null },
+  ]);
+  assert.equal(L.itemRows("logs", [{ label: "x", path: "/home/u/x" }]).rows[0].command, "item-trash");
+  assert.equal(L.itemRows("journal", [{ label: "x", path: "/var/log/journal" }]).rows[0].command, null, "system items only go with their kind");
+  assert.equal(L.itemRows("cache", Array.from({ length: 50 }, (_, i) => ({ label: `${i}`, path: `/a/${i}` }))).more, "and 10 more");
+});
+
+test("held-back items and switched-off kinds are told apart from what Clean up frees", () => {
+  const scan = (categories) => L.spaceView({ code: 0, output: { data: { categories }, errors: [] } });
+  const view = scan([
+    { category: "cache", total: 3000, items: [{ size: 1000, preselected: true }, { size: 2000, preselected: false }] },
+    { category: "trash", total: 10, items: [{ size: 10, preselected: false }] },
+    { category: "dev-cache", skipped: true, items: [] },
+  ]);
+  assert.equal(view.rows[0].heldText, "Clean up frees 1.0 kB. 1 item (2.0 kB) in use or worth a look first.");
+  assert.equal(view.rows[1].heldText, "", "the trash is cleaned whole when asked");
+  assert.deepEqual(L.offRows(view, null).map((r) => [r.category, r.sizeText]), [["dev-cache", ""]]);
+  const off = scan([{ category: "dev-cache", total: 5000, items: [{ size: 5000 }] }]);
+  assert.deepEqual(L.offRows(view, off).map((r) => r.sizeText), ["5.0 kB"]);
+  assert.equal(L.foundText("dev-cache", [view, off, null]), "5.0 kB");
+  assert.equal(L.foundText("logs", [view, off]), "");
 });
 
 test("apps carry their icon name", () => {

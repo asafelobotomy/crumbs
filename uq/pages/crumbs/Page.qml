@@ -8,7 +8,6 @@ import QtQuick.Layouts
 import org.uq.settings
 import "logic.js" as Logic
 
-import "overview.js" as Overview
 SettingsPage {
     id: page
 
@@ -91,7 +90,7 @@ SettingsPage {
         return true;
     }
 
-    /// Runs settings changes one after another (`steps` from Overview.categorySteps, or one
+    /// Runs settings changes one after another (`steps` from Prefs.categorySteps, or one
     /// [command, args] pair), stopping at the first that crumBS refuses; then `done()`.
     function change(key, steps, done) {
         if (page.busy || !page.ctx || steps.length === 0)
@@ -115,11 +114,22 @@ SettingsPage {
                     done();
                 return;
             }
+            space.stale = true;
             if (steps.length > 1)
                 page.change(key, steps.slice(1), done);
             else if (done)
                 done();
         });
+    }
+
+    /// "3.6 GB" for a kind of file the overview has sized, "" for one it hasn't.
+    function foundText(category) {
+        return Logic.foundText(category, [space.view, space.offView, system.view]);
+    }
+
+    /// Puts every setting back to its default, after uQ has asked.
+    function resetSettings() {
+        page.write("pref:all", "config-reset-all", [], () => space.stale = true);
     }
 
     /// uQ keeps Settings pages open in the background and calls this when the page is shown
@@ -169,6 +179,7 @@ SettingsPage {
             Layout.fillWidth: true
 
             SystemSection {
+                id: system
                 host: page
                 Layout.fillWidth: true
             }
@@ -243,13 +254,7 @@ SettingsPage {
         }
     }
 
-    SettingsTab {
-        title: "Preferences"
-        iconName: "configure"
-
-        PreferencesSection {
-            host: page
-            Layout.fillWidth: true
-        }
+    PreferencesTab {
+        host: page
     }
 }

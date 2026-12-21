@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.7
+
+- **The Preferences tab shows what crumBS really does.** Empty folder lists name the built-in folders crumBS looks in, every kind of file says what it is and how much space it holds, system kinds have switches of their own, and a value you changed has a button that says what it goes back to. "Reset all" puts everything back at once.
+- **Changing a number no longer locks the page at every click.** The arrows can be pressed as often as you like; crumBS saves once, when you stop. The system log limit is a number with MB or GB beside it, saved the same way.
+- **Folders can be picked** instead of typed, in every folder list. "Leave out of cleanups" says that it takes patterns.
+- **The overview shows what is switched off,** with its size and an Include button, so developer caches no longer look like nothing.
+- **Every kind of file can show what is in it,** biggest first, with why crumBS holds an item back, and one item can be cleaned on its own. A tile now says how much "Clean up" really frees when it holds items back. `crumbs clean --item <path> <category>` does the same.
+- `crumbs scan --switched-off` scans only the categories that are switched off. `crumbs config show --json` adds `defaults`, `looks_in` and each number's `min`. `snapshots_keep` is a count, not days.
+
 ## 0.9.6
 
 - **Settings page looks like uQ's own.** The 0.9.6 release carries the Settings page change, since the last one stopped before publishing (its changelog heading was in the wrong form).

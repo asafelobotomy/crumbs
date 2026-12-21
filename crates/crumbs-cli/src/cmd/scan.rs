@@ -44,6 +44,9 @@ pub struct ScanArgs {
     /// Scan the system categories (read-only; needs no administrator rights)
     #[arg(long)]
     pub system: bool,
+    /// Scan only the categories that are switched off, to see what they would add
+    #[arg(long, conflicts_with = "categories")]
+    pub switched_off: bool,
     /// List every item under its category
     #[arg(long)]
     pub details: bool,
@@ -118,6 +121,7 @@ pub(crate) fn gather(env: &Env, args: &ScanArgs) -> Result<Scanned, Stop> {
         Category::ALL
             .into_iter()
             .filter(|c| c.system() == args.system)
+            .filter(|c| !args.switched_off || !setup.cfg.enabled(*c))
             .collect()
     } else {
         Category::ALL
@@ -125,8 +129,10 @@ pub(crate) fn gather(env: &Env, args: &ScanArgs) -> Result<Scanned, Stop> {
             .filter(|c| args.categories.contains(c))
             .collect()
     };
-    // Naming categories scans exactly those, whatever the config says.
-    let enabled = |c: Category| !args.categories.is_empty() || setup.cfg.enabled(c);
+    // Naming categories (or asking for the switched-off ones) scans exactly those, whatever the
+    // config says.
+    let named = args.switched_off || !args.categories.is_empty();
+    let enabled = |c: Category| named || setup.cfg.enabled(c);
     let which: Vec<Category> = listed.iter().copied().filter(|c| enabled(*c)).collect();
     let cx = ScanContext {
         env,

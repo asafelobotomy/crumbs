@@ -17,6 +17,8 @@ use std::time::SystemTime;
 use super::cache::new_item;
 use super::{BloatItem, Category, ScanContext, Scanner};
 use crate::command::resolve_trusted;
+use crate::config::Config;
+use crate::env::Env;
 use crate::error::CoreError;
 use crate::executor::{process_using, process_working_in};
 
@@ -31,6 +33,17 @@ const DEFAULT_ROOTS: [&str; 8] = [
     "repos",
     "workspace",
 ];
+/// The project folders `cfg` makes `build-output` look in (in-system, whether or not they
+/// exist): `project_dirs`, or the usual ones below home when it is empty.
+pub fn project_roots(env: &Env, cfg: &Config) -> Vec<PathBuf> {
+    let home = env.unsys(&env.home);
+    if cfg.project_dirs.is_empty() {
+        DEFAULT_ROOTS.iter().map(|r| home.join(r)).collect()
+    } else {
+        cfg.project_dirs.clone()
+    }
+}
+
 /// Levels below a project folder searched for repositories.
 const REPO_DEPTH: usize = 3;
 /// Levels below a repository searched for build output.
@@ -57,11 +70,7 @@ impl Scanner for BuildOutputScanner {
         };
         let home = cx.env.unsys(&cx.env.home);
         let real_home = fs::canonicalize(&cx.env.home).ok();
-        let roots: Vec<PathBuf> = if cx.cfg.project_dirs.is_empty() {
-            DEFAULT_ROOTS.iter().map(|r| home.join(r)).collect()
-        } else {
-            cx.cfg.project_dirs.clone()
-        };
+        let roots = project_roots(cx.env, cx.cfg);
         let mut out = Vec::new();
         let mut seen_repos: Vec<PathBuf> = Vec::new();
         for root in roots {

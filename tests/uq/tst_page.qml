@@ -15,7 +15,7 @@ StorageHarness {
         function test_scan_on_open_only() {
             tryVerify(root.shows("App caches"));
             tryVerify(root.shows("Cleanup"));
-            compare(root.runs().map(c => c[1]).sort(), ["history", "scan"]);
+            compare(root.runs().map(c => c[1]).sort(), ["history", "scan", "scan-off"]);
             verify(root.fake.calls.some(c => c[0] === "watch" && c[1] === "history"), "history is followed, not polled");
             compare(root.runs("scan"), [["run", "scan", []]]);
         }
@@ -25,7 +25,7 @@ StorageHarness {
             verify(root.findLabel(root.loader.item, "1.5 GB · 2 items") !== null);
             verify(root.findLabel(root.loader.item, "Deleted for good") !== null);
             verify(root.findLabel(root.loader.item, "Not on this computer: Unused container images and volumes") !== null);
-            verify(root.findLabel(root.loader.item, "Developer caches") === null, "a category that is switched off has no row");
+            tryVerify(root.shows("4.0 MB · 1 item"), 5000, "a kind that is switched off says how much it holds");
             // nothing system-wide is read until asked
             compare(root.runs("scan-system").length, 0);
             compare(root.runs("orphans").length, 0);
@@ -51,6 +51,26 @@ StorageHarness {
             compare(root.runs("clean-system"), [["run", "clean-system", ["journal"]]]);
             // the system scan ran once to look, and again after the cleanup
             compare(root.runs("scan-system").length, 2);
+        }
+
+        function test_a_switched_off_kind_can_be_included() {
+            tryVerify(root.shows("4.0 MB · 1 item"));
+            rowButton("Developer caches", "Include").clicked();
+            tryVerify(root.idle);
+            compare(root.runs("config-remove"), [["run", "config-remove", ["categories_off", "dev-cache"]]]);
+            tryVerify(() => root.runs("scan").length === 2);
+        }
+
+        function test_one_item_of_a_kind() {
+            tryVerify(root.shows("App caches"));
+            const show = rowButton("App caches", "Show what's in it");
+            const tile = root.all(root.loader.item, []).find(i => i.opened === false && i.item && i.item.category === "cache");
+            show.clicked();
+            tryVerify(() => root.findButtons(tile, "Delete…").length > 1);
+            const path = tile.item.list[0].path;
+            root.findButtons(tile, "Delete…")[0].clicked();
+            tryVerify(root.idle);
+            compare(root.runs("item-for-good"), [["run", "item-for-good", [path, "cache"]]]);
         }
 
         function test_exit5() {
@@ -232,11 +252,13 @@ StorageHarness {
             compare(root.fake.calls.filter(c => c[0] === "watch" && c[1] === "config").length, 0);
             root.openTab("Preferences");
             tryVerify(() => root.fake.calls.some(c => c[0] === "watch" && c[1] === "config"));
-            tryVerify(root.shows("Saved in ~/.config/crumbs/config.toml"));
-            verify(root.findLabel(root.loader.item, "~/Games") !== null);
-            const devCache = root.all(root.loader.item, []).filter(i => i.text === "Developer caches" && i.checked !== undefined)[0];
+            tryVerify(root.shows("Kinds of files crumBS looks for"));
+            tryVerify(root.shows("~/Games"));
+            const kind = cat => root.all(root.loader.item, []).find(i => i.about && i.about.category === cat);
+            const devCache = root.all(kind("dev-cache"), []).find(i => i.checked !== undefined && typeof i.toggled === "function");
             verify(devCache !== undefined);
             compare(devCache.checked, false, "switched off by default");
+            verify(kind("journal") !== undefined, "system kinds have switches too");
             devCache.toggle();
             devCache.toggled();
             tryVerify(root.idle);
@@ -245,6 +267,35 @@ StorageHarness {
             tryVerify(root.idle);
             compare(root.runs("config-remove").length, 2);
             compare(root.runs("config-remove")[1], ["run", "config-remove", ["protect", "~/Games"]]);
+        }
+
+        function test_a_number_is_saved_once_after_the_last_change() {
+            root.openTab("Preferences");
+            tryVerify(root.shows("Kinds of files crumBS looks for"));
+            tryVerify(root.shows("~/Games"));
+            const row = root.all(root.loader.item, []).find(i => i.settingKey === "temp_age_days");
+            const spin = root.all(row, []).find(i => i.valueModified !== undefined);
+            for (let n = 0; n < 5; n++) {
+                spin.value += 1;
+                spin.valueModified();
+                verify(spin.enabled, "the arrows stay usable");
+            }
+            compare(root.runs("config-set").length, 0);
+            tryVerify(() => root.runs("config-set").length === 1);
+            compare(root.runs("config-set")[0], ["run", "config-set", ["temp_age_days", "12"]]);
+            wait(900);
+            compare(root.runs("config-set").length, 1);
+            // the answer still says 7, so the row goes back to what crumBS has
+            compare(spin.value, 7);
+        }
+
+        function test_reset_all() {
+            root.openTab("Preferences");
+            tryVerify(root.shows("Kinds of files crumBS looks for"));
+            tryVerify(root.shows("~/Games"));
+            root.findButton(root.loader.item, "Reset all…").clicked();
+            tryVerify(root.idle);
+            compare(root.runs("config-reset-all").length, 1);
         }
 
         function test_search_highlight_reaches_the_rows() {

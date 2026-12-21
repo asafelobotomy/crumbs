@@ -20,7 +20,7 @@ use super::scan::{USER_AND_SYSTEM, cross_kind};
 use crate::output::{ErrorEntry, fmt_size, print_json_entries};
 use crate::prompt;
 
-#[derive(Args, Debug)]
+#[derive(Args, Debug, Clone)]
 pub struct CleanArgs {
     /// Categories to clean, even if switched off in the config (default:
     /// every enabled category)
@@ -38,8 +38,29 @@ pub struct CleanArgs {
     /// `**` across segments)
     #[arg(long, value_name = "PATTERN")]
     pub exclude: Vec<String>,
+    /// Clean just this item of a category: its path as `scan --details` or
+    /// `scan --json` gives it, held back or not
+    #[arg(long, num_args = 2, value_names = ["PATH", "CATEGORY"], conflicts_with_all = ["categories", "interactive", "user", "system"])]
+    pub item: Option<Vec<String>>,
     #[command(flatten)]
     pub act: ActFlags,
+}
+
+impl CleanArgs {
+    /// `--item` as its category and the `select` value [`build`] takes.
+    fn single(&self) -> Option<Result<(Category, String), Refusal>> {
+        let [path, category] = self.item.as_deref()? else {
+            return None;
+        };
+        Some(match category.parse::<Category>() {
+            Ok(c) if path.starts_with('/') || path.starts_with("~/") => Ok((c, path.clone())),
+            Ok(_) => Err(Refusal::new(
+                2,
+                format!("--item '{path}' must start with / or ~/"),
+            )),
+            Err(e) => Err(Refusal::new(2, e)),
+        })
+    }
 }
 
 pub fn run(env: &Env, args: &CleanArgs) -> anyhow::Result<ExitCode> {
@@ -58,6 +79,21 @@ pub fn run(env: &Env, args: &CleanArgs) -> anyhow::Result<ExitCode> {
         Pick::Checklist
     } else {
         Pick::Defaults
+    };
+    let one;
+    let named;
+    let (args, pick) = match args.single() {
+        Some(Err(refusal)) => return out.fail(refusal.exit_code, &refusal.message),
+        Some(Ok((category, path))) => {
+            one = CleanArgs {
+                categories: vec![category],
+                item: None,
+                ..args.clone()
+            };
+            named = [path];
+            (&one, Pick::Named(&named))
+        }
+        None => (args, pick),
     };
     let Draft { built, cfg, held } = match build(env, args, pick) {
         Ok(draft) => draft,
