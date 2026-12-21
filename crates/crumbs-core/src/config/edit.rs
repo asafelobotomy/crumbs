@@ -9,13 +9,13 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
-use super::{journal_size_bytes, load_config};
+use super::{MAX_LOW_PERCENT, journal_size_bytes, load_config};
 use crate::bloat::Category;
 use crate::env::Env;
 use crate::error::CoreError;
 
 /// The keys `config` can change, and what kind of value each takes.
-pub const KEYS: [(&str, KeyKind); 12] = [
+pub const KEYS: [(&str, KeyKind); 14] = [
     ("protect", KeyKind::Paths),
     ("exclude", KeyKind::Paths),
     ("appimage_dirs", KeyKind::Paths),
@@ -25,6 +25,8 @@ pub const KEYS: [(&str, KeyKind); 12] = [
     ("temp_age_days", KeyKind::Days),
     ("log_age_days", KeyKind::Days),
     ("build_age_days", KeyKind::Days),
+    ("history_age_days", KeyKind::Days),
+    ("low_space_percent", KeyKind::Count),
     ("snapshots_keep", KeyKind::Count),
     ("pkg_cache_keep", KeyKind::Count),
     ("journal_max", KeyKind::Size),
@@ -51,7 +53,7 @@ pub fn minimum(key: &str) -> Option<i64> {
     match kind {
         KeyKind::Days => Some(1),
         // Keeping no snapshot would leave no way back.
-        KeyKind::Count if key == "snapshots_keep" => Some(1),
+        KeyKind::Count if key != "pkg_cache_keep" => Some(1),
         KeyKind::Count => Some(0),
         _ => None,
     }
@@ -124,6 +126,9 @@ fn scalar(kind: KeyKind, key: &str, value: &str) -> Result<toml::Value, CoreErro
         KeyKind::Days | KeyKind::Count => {
             let min = minimum(key).unwrap_or(0);
             match number()? {
+                n if key == "low_space_percent" && n > i64::from(MAX_LOW_PERCENT) => {
+                    Err(refuse(format!("{key} can be at most {MAX_LOW_PERCENT}")))
+                }
                 n if (min..=i64::from(u32::MAX)).contains(&n) => Ok(toml::Value::Integer(n)),
                 n if n < min => Err(refuse(format!("{key} must be at least {min}"))),
                 _ => Err(refuse(format!("{key}: '{value}' is too large"))),

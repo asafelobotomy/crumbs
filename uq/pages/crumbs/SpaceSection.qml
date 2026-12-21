@@ -16,10 +16,12 @@ ColumnLayout {
     // A refresh asked for while a scan runs (say, after a clean) scans once more when it ends,
     // so the sizes shown never come from a scan that started before the change.
     property bool again: false
-    property var view: Logic.emptyView()
+    property var view: Overview.emptyView()
     /// The answer of `scan-off`: how much the switched-off kinds hold. null until it is read.
     property var offView: null
     property bool sizingOff: false
+    /// Counts what makes `offView` out of date, so an answer asked for before it is not kept.
+    property int offAge: 0
     /// A setting changed: the sizes are read again when the overview is next on screen.
     property bool stale: false
     readonly property var offRows: Overview.offRows(section.view, section.offView)
@@ -30,11 +32,19 @@ ColumnLayout {
         if (section.offView !== null || section.sizingOff || !section.visible || section.loading || section.view.switchedOff.length === 0)
             return;
         section.sizingOff = true;
+        const age = section.offAge;
         section.host.ctx.command.run("scan-off", [], result => {
             section.sizingOff = false;
-            if (!Logic.isCancelled(result))
-                section.offView = Logic.spaceView(result);
+            if (age !== section.offAge)
+                section.sizeOff();
+            else if (!Logic.isCancelled(result))
+                section.offView = Overview.spaceView(result);
         });
+    }
+
+    function forgetOff() {
+        section.offView = null;
+        section.offAge++;
     }
 
     /// The page's refresh() when uQ shows it again: the same read as Refresh.
@@ -52,11 +62,16 @@ ColumnLayout {
         section.loading = true;
         if (section.stale) {
             section.stale = false;
-            section.offView = null;
+            section.forgetOff();
         }
         section.host.ctx.command.run("scan", [], result => {
-            if (!Logic.isCancelled(result))
-                section.view = Logic.spaceView(result);
+            if (!Logic.isCancelled(result)) {
+                const was = section.view.switchedOff.map(c => c.category).join();
+                section.view = Overview.spaceView(result);
+                // Another kind was switched off, here or in the config file.
+                if (section.view.switchedOff.map(c => c.category).join() !== was)
+                    section.forgetOff();
+            }
             section.loading = false;
             if (section.again) {
                 section.again = false;
@@ -84,7 +99,11 @@ ColumnLayout {
         QQC2.Button {
             text: "Refresh"
             enabled: !section.loading
-            onClicked: section.refresh()
+            onClicked: {
+                // Asked for: the switched-off kinds are sized again too.
+                section.stale = true;
+                section.refresh();
+            }
         }
     }
     // While a scan runs: a moving bar and what it is doing, so the total doesn't appear from

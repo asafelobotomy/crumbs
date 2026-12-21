@@ -14,6 +14,8 @@ var KEY_TEXT = {
     "temp_age_days": { label: "Temporary files count as old after", icon: "chronometer", unit: "days", one: "day", min: 1, max: 3650 },
     "log_age_days": { label: "Log files count as old after", icon: "text-x-log", unit: "days", one: "day", min: 1, max: 3650 },
     "build_age_days": { label: "Build folders count as old after", icon: "run-build", unit: "days", one: "day", min: 1, max: 3650 },
+    "history_age_days": { label: "AI coding chats count as old after", icon: "chronometer", unit: "days", one: "day", min: 1, max: 3650 },
+    "low_space_percent": { label: "Almost full means less than", icon: "drive-harddisk", unit: "% free", one: "% free", min: 1, max: 90 },
     "snapshots_keep": { label: "System snapshots to keep", icon: "document-open-recent", unit: "", one: "", min: 1, max: 1000 },
     "pkg_cache_keep": { label: "Versions of each package to keep", icon: "package-x-generic", unit: "", one: "", min: 0, max: 100 },
     "journal_max": { label: "Keep system logs under", icon: "view-list-text", unit: "", one: "", min: 1, max: 99999 },
@@ -38,6 +40,7 @@ var KIND_TEXT = {
     "app-cache": { icon: "applications-internet", help: "Caches of apps built on a browser, like Discord, VS Code and Claude. Your settings stay." },
     "containers": { icon: "folder-image", help: "Podman and Docker images and volumes nothing uses. Volumes are never picked for you." },
     "build-output": { icon: "run-build", help: "What builds leave in your projects. The next build makes it again, which can take a while." },
+    "agent-history": { icon: "dialog-messages", help: "Sessions of Claude Code and Codex you have not used for a while. Settings, memory and sign-ins stay." },
     "pkg-cache": { icon: "package-x-generic", help: "Downloaded packages, except the newest versions of each." },
     "orphan-pkgs": { icon: "edit-delete", help: "Packages that came with something you no longer have." },
     "journal": { icon: "view-list-text", help: "The system's log, down to the size below." },
@@ -47,7 +50,11 @@ var KIND_TEXT = {
     "snapshots": { icon: "document-save", help: "Older Timeshift and snapper snapshots, except the newest ones and those you made yourself." }
 };
 /// Switched off until you say otherwise.
-var OFF_BY_DEFAULT = ["dev-cache", "build-output"];
+var OFF_BY_DEFAULT = ["dev-cache", "build-output", "agent-history"];
+/// These run only when `categories_on` names them.
+var ONLY_WHEN_ON = ["build-output", "agent-history"];
+/// The number that sits with its own switch, not among the ages and limits.
+var LIMIT_KEYS = NUMBER_KEYS.filter(k => k !== "low_space_percent");
 
 function kindIcon(category) {
     return KIND_TEXT[category] ? KIND_TEXT[category].icon : "folder";
@@ -146,12 +153,12 @@ function configView(result) {
     return view;
 }
 
-/// Whether a plain `scan` and `clean` include `category`. `build-output` runs only when
+/// Whether a plain `scan` and `clean` include `category`. A kind of ONLY_WHEN_ON runs only when
 /// categories_on names it; the rest unless categories_off names them and categories_on doesn't.
 function categoryOn(category, view) {
     var on = view && Array.isArray(view.on) ? view.on : [];
     var off = view && Array.isArray(view.off) ? view.off : [];
-    if (category === "build-output")
+    if (ONLY_WHEN_ON.indexOf(category) >= 0)
         return on.indexOf(category) >= 0;
     return off.indexOf(category) < 0 || on.indexOf(category) >= 0;
 }
@@ -164,21 +171,21 @@ function categorySteps(category, want, view) {
     if (want) {
         if (off.indexOf(category) >= 0)
             steps.push(["config-remove", ["categories_off", category]]);
-        if (category === "build-output" && on.indexOf(category) < 0)
+        if (ONLY_WHEN_ON.indexOf(category) >= 0 && on.indexOf(category) < 0)
             steps.push(["config-add", ["categories_on", category]]);
     } else {
         if (on.indexOf(category) >= 0)
             steps.push(["config-remove", ["categories_on", category]]);
-        if (category !== "build-output" && off.indexOf(category) < 0)
+        if (ONLY_WHEN_ON.indexOf(category) < 0 && off.indexOf(category) < 0)
             steps.push(["config-add", ["categories_off", category]]);
     }
     return steps;
 }
 
 /// The one change that includes a switched-off `category` again, without having read the
-/// settings: `build-output` runs when listed on, the rest when not listed off.
+/// settings: a kind of ONLY_WHEN_ON runs when listed on, the rest when not listed off.
 function includeStep(category) {
-    return category === "build-output" ? ["config-add", ["categories_on", category]] : ["config-remove", ["categories_off", category]];
+    return ONLY_WHEN_ON.indexOf(category) >= 0 ? ["config-add", ["categories_on", category]] : ["config-remove", ["categories_off", category]];
 }
 
 /// The path of a folder picked in the file dialog, "" for anything that is not one here.

@@ -79,10 +79,14 @@ const PACMAN_CACHE: &str = "/var/cache/pacman/pkg";
 /// The root step, run as `sh -c CLEAN_DOWNLOADS crumbs-downloads`: deletes
 /// the `download-XXXXXX` folders an interrupted pacman left. pacman makes a
 /// new one per run and holds its database lock meanwhile, so with the lock
-/// there nothing is touched.
+/// there nothing is touched, and this takes the same lock while it deletes
+/// (made only if it is not there, as pacman does).
 pub const CLEAN_DOWNLOADS: &str = r#"cd -P /var/cache/pacman/pkg || exit 1
 [ "$(pwd -P)" = /var/cache/pacman/pkg ] || { echo "crumbs: unexpected package cache" >&2; exit 1; }
-[ ! -e /var/lib/pacman/db.lck ] || { echo "crumbs: pacman is running; nothing deleted" >&2; exit 1; }
+lock=/var/lib/pacman/db.lck
+(set -C; : > "$lock") 2>/dev/null || { echo "crumbs: pacman is running; nothing deleted" >&2; exit 1; }
+trap 'rm -f -- "$lock"' EXIT
+trap 'exit 1' HUP INT TERM
 for d in download-??????; do
   [ -d "$d" ] && [ ! -L "$d" ] || continue
   rm -rf --one-file-system -- "./$d" || exit 1

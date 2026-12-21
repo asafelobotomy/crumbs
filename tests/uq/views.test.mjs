@@ -14,8 +14,8 @@ const repo = join(here, "..", "..");
 const pageDir = join(repo, "uq", "pages", "crumbs");
 // logic.js holds the shared helpers and patterns; apps.js, uninstall.js, overview.js and prefs.js were split
 // from it and import it. MODULES is each by its QML import name; L is all of them, for the tests.
-const JS = ["logic.js", "apps.js", "uninstall.js", "overview.js", "prefs.js"];
-const MODULES = Object.fromEntries(["Logic", "Apps", "Uninstall", "Overview", "Prefs"].map((name, i) => [name, loadLogic(join(pageDir, JS[i]))]));
+const JS = ["logic.js", "apps.js", "uninstall.js", "overview.js", "prefs.js", "space.js"];
+const MODULES = Object.fromEntries(["Logic", "Apps", "Uninstall", "Overview", "Prefs", "Space"].map((name, i) => [name, loadLogic(join(pageDir, JS[i]))]));
 const L = Object.assign({}, ...Object.values(MODULES));
 const manifest = parseToml(readFileSync(join(pageDir, "page.toml"), "utf8"));
 const fx = (name) => JSON.parse(readFileSync(join(here, "fixtures", `${name}.json`), "utf8"));
@@ -295,4 +295,27 @@ test("notes are copied, not changed in place", () => {
   const b = L.withNote(a, "y", 2);
   assert.deepEqual(a, { x: 1 });
   assert.deepEqual(b, { x: 1, y: 2 });
+});
+
+test("size", () => {
+  assert.equal(L.size(null), "—");
+  assert.equal(L.size(undefined), "—");
+  assert.equal(L.size("5"), "—");
+  assert.equal(L.size(-1), "—");
+  assert.equal(L.size(0), "0 B");
+  assert.equal(L.size(999), "999 B");
+  assert.equal(L.size(1000), "1.0 kB");
+  assert.equal(L.size(1234567890), "1.2 GB");
+  assert.equal(L.size(999950), "1.0 MB");
+  assert.equal(L.size(4096), "4.1 kB");
+});
+
+test("filter matches the name, ignoring case", () => {
+  const rows = L.apps(fx("apps").data);
+  assert.deepEqual(L.filterApps(rows, "FIRE", 200).rows.map((r) => r.id), ["pacman:firefox"]);
+  assert.equal(L.filterApps(rows, "", 200).rows.length, 6);
+  assert.equal(L.filterApps(rows, "  ", 200).rows.length, 6);
+  assert.deepEqual(L.filterApps(rows, "zzz", 200), { rows: [], more: false });
+  assert.deepEqual(L.filterApps(rows, "", 2).more, true);
+  assert.equal(L.filterApps(rows, "pacman", 200).rows.length, 0, "the id is not searched");
 });

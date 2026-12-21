@@ -10,6 +10,7 @@ use crumbs_core::Env;
 use crumbs_core::bloat::{BloatItem, Category, ScanContext, scan_all};
 use crumbs_core::command::SystemRunner;
 use crumbs_core::plan::{PlanOptions, build_clean_plan};
+use crumbs_core::safety::Scope;
 use serde_json::json;
 
 use super::act::{ActFlags, Out, Target, apply, precheck, refuse_failed, stop};
@@ -183,7 +184,7 @@ pub(crate) fn build(env: &Env, args: &CleanArgs, pick: Pick<String>) -> Result<D
     } else {
         items
             .iter()
-            .filter(|i| !i.preselected && !opt_in(i.category))
+            .filter(|i| !i.preselected && (!opt_in(i.category) || only_root_can(i)))
             .map(|i| i.note.as_deref().unwrap_or(&i.label).to_string())
             .collect()
     };
@@ -320,11 +321,17 @@ fn opt_in(category: Category) -> bool {
     )
 }
 
+/// Trash on another drive that holds root's folders: crumbs does not use root
+/// rights there, so emptying it would stop part-way. Left for you to pick.
+fn only_root_can(item: &BloatItem) -> bool {
+    item.scope == Scope::DriveTrash && item.note.is_some()
+}
+
 /// Whether an item starts ticked: the scanner's own default, except that
 /// naming an [`opt_in`] category opts in to its items. Items a scanner held
 /// back (their app is running) stay unticked even in a named category.
 fn preselect(item: &BloatItem, named: bool) -> bool {
-    item.preselected || (named && opt_in(item.category))
+    item.preselected || (named && opt_in(item.category) && !only_root_can(item))
 }
 
 /// `CATEGORY  SIZE  LABEL  NOTE`, sanitised.
@@ -371,7 +378,6 @@ fn nothing_to_clean(
 mod tests {
     use super::*;
     use crumbs_core::bloat::ItemAction;
-    use crumbs_core::safety::Scope;
 
     fn item(preselected: bool, note: Option<&str>) -> BloatItem {
         BloatItem {
@@ -400,6 +406,11 @@ mod tests {
         trash.category = Category::Trash;
         assert!(preselect(&trash, true));
         assert!(!preselect(&trash, false));
+        // On another drive, one that only root can delete is held back.
+        trash.scope = Scope::DriveTrash;
+        assert!(preselect(&trash, true));
+        trash.note = Some("holds folders owned by root".into());
+        assert!(!preselect(&trash, true));
         // Held back for any reason, whatever the note says.
         let held = item(false, Some("anything"));
         let unnoted = item(false, None);

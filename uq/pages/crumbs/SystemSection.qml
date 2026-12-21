@@ -4,6 +4,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.uq.settings
 import "logic.js" as Logic
+import "overview.js" as Overview
 
 ColumnLayout {
     id: section
@@ -11,7 +12,7 @@ ColumnLayout {
     property var host
     property bool loading: false
     property bool checked: false
-    property var view: Logic.emptyView()
+    property var view: Overview.emptyView()
 
     function refresh() {
         if (!section.host || !section.host.ctx || section.loading)
@@ -22,7 +23,7 @@ ColumnLayout {
             if (Logic.isCancelled(result))
                 return;
             section.checked = true;
-            section.view = Logic.spaceView(result);
+            section.view = Overview.spaceView(result);
         });
     }
 

@@ -213,6 +213,7 @@ fn check_trash(t: &FixtureTree, items: &[BloatItem]) {
     }
 }
 
+mod agents;
 mod app_thumbnails;
 mod cache_aur;
 mod flatpak_temp;

@@ -6,14 +6,13 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.uq.settings
-import "logic.js" as Logic
 
 import "overview.js" as Overview
 RowLayout {
     id: pie
 
     property var host
-    /// Logic.spaceView().
+    /// Overview.spaceView().
     property var view
     readonly property bool dark: {
         const colors = pie.host && pie.host.ctx && pie.host.ctx.theme ? pie.host.ctx.theme.colors : null;

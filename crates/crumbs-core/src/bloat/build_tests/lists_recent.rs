@@ -298,3 +298,53 @@ fn a_symlinked_project_folder_is_followed_to_where_it_is() {
     )
     .unwrap();
 }
+
+#[test]
+fn a_recent_cargo_target_is_split_into_its_parts() {
+    let t = projects();
+    let r = "home/user/Projects/app/target";
+    for f in [
+        "debug/.fingerprint/a",
+        "debug/incremental/a",
+        "debug/deps/a",
+        "release/.fingerprint/a",
+        "release/deps/a",
+        "x86_64-unknown-linux-musl/release/.fingerprint/a",
+        "x86_64-unknown-linux-musl/release/build/a",
+        "doc/index.html",
+    ] {
+        t.write(&format!("{r}/{f}"), &[1u8; 4000]);
+    }
+    // Everything is old but the debug build and the musl one.
+    let top = t.dir.path().join(r);
+    let mut stack = vec![top.clone()];
+    while let Some(d) = stack.pop() {
+        for e in std::fs::read_dir(&d).unwrap().flatten() {
+            if e.file_type().unwrap().is_dir() {
+                stack.push(e.path());
+            }
+        }
+        touch(&d, 40);
+    }
+    touch(&top.join("debug/incremental"), 1);
+    touch(&top.join("x86_64-unknown-linux-musl/release/build"), 1);
+    touch(&top, 0);
+    let args = ignore_args(&t, "/home/user/Projects/app", &APP_RELS);
+    let runner = on_git(FakeRunner::new(), &args, &["target"]);
+    let items = scan_cfg(&t, &runner, &Config::default());
+    let mut got: Vec<_> = items
+        .iter()
+        .map(|i| (i.label.as_str(), i.preselected))
+        .collect();
+    got.sort_unstable();
+    assert_eq!(
+        got,
+        [
+            ("app/target/debug/deps", false),
+            ("app/target/debug/incremental", false),
+            ("app/target/doc", true),
+            ("app/target/release", true),
+            ("app/target/x86_64-unknown-linux-musl/release/build", false),
+        ]
+    );
+}

@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "command": "advice",
+  "data": {
+    "advice": [
+      {
+        "id": "git-large",
+        "title": "The git history of romforge is large",
+        "detail": "Packing it can free some of it. Nothing is lost.",
+        "bytes": 6000000000,
+        "path": "/home/user/Projects/romforge/.git",
+        "app": null,
+        "command": "git -C ~/Projects/romforge gc"
+      },
+      {
+        "id": "swap-beside-zram",
+        "title": "A swap file sits beside zram",
+        "detail": "Swap in memory is used first.",
+        "bytes": 8000000000,
+        "path": null,
+        "app": null,
+        "command": null
+      }
+    ]
+  },
+  "errors": []
+}

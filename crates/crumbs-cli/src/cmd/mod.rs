@@ -1,10 +1,13 @@
 pub mod act;
+pub mod advice;
 pub mod apps;
+pub mod big;
 pub mod build;
 pub mod clean;
 pub mod config;
 pub mod context;
 pub mod doctor;
+pub mod drives;
 pub mod history;
 pub mod manual;
 pub mod orphans;
@@ -12,3 +15,4 @@ pub mod render;
 pub mod restore;
 pub mod scan;
 pub mod uninstall;
+pub mod watch;

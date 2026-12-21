@@ -255,7 +255,8 @@ fn scan_json_shape() {
             "aur-build",
             "app-cache",
             "containers",
-            "build-output"
+            "build-output",
+            "agent-history"
         ]
     );
     let cache = &cats[0];

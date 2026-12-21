@@ -74,6 +74,7 @@ SettingsPage {
                 page.notes = Logic.withNote(page.notes, sectionKey, note);
             if (done)
                 done(result);
+            driveList.refresh();
         });
     }
 
@@ -147,6 +148,7 @@ SettingsPage {
         if (!page.ctx || page.ctx !== page.openedWith)
             return;
         space.reread();
+        driveList.refresh();
         if (appList.loaded && !appList.dialog.visible)
             appList.reread();
     }
@@ -156,8 +158,10 @@ SettingsPage {
     onCtxChanged: {
         if (page.ctx && page.ctx !== page.openedWith) {
             page.openedWith = page.ctx;
+            driveList.refresh();
             space.refresh();
             recent.start();
+            tips.refresh();
         }
     }
 
@@ -165,6 +169,19 @@ SettingsPage {
         title: "Overview"
         iconName: "drive-harddisk"
 
+        SettingsCard {
+            title: "Your drives"
+            iconName: "drive-harddisk"
+            visible: driveList.view.rows.length > 0 || driveList.view.problem !== ""
+            wide: true
+            Layout.fillWidth: true
+
+            DrivesSection {
+                id: driveList
+                host: page
+                Layout.fillWidth: true
+            }
+        }
         SettingsCard {
             title: "Space you can free"
             iconName: "edit-clear-all"
@@ -191,6 +208,25 @@ SettingsPage {
                 Layout.fillWidth: true
             }
         }
+        SettingsCard {
+            title: "Worth a look"
+            iconName: "dialog-information"
+            help: "Space crumBS sees but leaves to you or another app."
+            visible: tips.view.rows.length > 0 || tips.view.problem !== ""
+            wide: true
+            Layout.fillWidth: true
+
+            AdviceSection {
+                id: tips
+                host: page
+                Layout.fillWidth: true
+            }
+        }
+    }
+
+    BigTab {
+        id: big
+        host: page
     }
 
     SettingsTab {

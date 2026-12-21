@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.11.0
+
+- **Big files.** A new tab lists your biggest files on every drive, with their kind and when you last opened them. Each can be shown in its folder, and one in your home folder can go to the trash. crumBS never picks one itself, and leaves Documents, Videos, hidden folders and other drives to you. `crumbs big` does the same.
+- **Your drives** are on the overview, with a bar each and a mark on one that is almost full. `crumbs drives` in a terminal.
+- **A warning before a drive is full.** Switch it on in Preferences: crumBS looks once a minute and shows a notification when less than 10% is free (`low_space_percent`). Off until you switch it on. `crumbs watch --enable` does the same.
+- **Worth a look** names space that crumBS sees but leaves to you or another app, such as a big git history, a swap file beside zram, or another app's trash. `crumbs advice` in a terminal.
+- **Old AI coding chats** are a new kind, `agent-history`: sessions of Claude Code and Codex unused for 30 days (`history_age_days`). They go to the trash, and the kind is off until you switch it on. Settings, memory and sign-ins are never touched.
+- **A Rust project you are still working on can be cleaned in part.** A build profile unused for `build_age_days` goes on its own, and the biggest parts of the rest are listed for you to pick.
+- Trash on another drive that holds folders only root can delete is held back, instead of being emptied part-way.
+- Cleaning up interrupted pacman downloads holds pacman's own lock, so an update started at that moment waits.
+- Run as root on btrfs, sizes leave out what snapshots hold too.
+- Refresh on the overview also sizes the switched-off kinds again.
+
 ## 0.10.0
 
 - **Old snapper snapshots can be cleaned up,** not only Timeshift's. `snapshots` keeps the newest `snapshots_keep` of each snapper configuration, and never deletes one you made by hand, one marked important, the one in use, the default, or one your boot menu can start. As before, only when you ask for it by name.

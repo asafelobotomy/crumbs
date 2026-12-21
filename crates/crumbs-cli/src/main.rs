@@ -60,6 +60,22 @@ enum Command {
     Scan(cmd::scan::ScanArgs),
     /// Free reclaimable space (to the trash by default)
     Clean(cmd::clean::CleanArgs),
+    /// Show the mounted drives and how full each is
+    Drives {
+        /// Machine-readable output
+        #[arg(long)]
+        json: bool,
+    },
+    /// List your biggest files, or move one to the trash
+    Big(cmd::big::BigArgs),
+    /// Point out space that crumbs sees but leaves to you or another app
+    Advice {
+        /// Machine-readable output
+        #[arg(long)]
+        json: bool,
+    },
+    /// Warn when a drive runs low on space (runs until stopped)
+    Watch(cmd::watch::WatchArgs),
     /// Show or change the settings in ~/.config/crumbs/config.toml
     #[command(subcommand)]
     Config(cmd::config::ConfigCmd),
@@ -103,6 +119,10 @@ fn run(cli: Cli) -> anyhow::Result<ExitCode> {
         } => cmd::restore::run(&env, &selectors, dry_run, json),
         Command::Scan(args) => cmd::scan::run(&env, &args),
         Command::Clean(args) => cmd::clean::run(&env, &args),
+        Command::Drives { json } => cmd::drives::run(&env, json),
+        Command::Big(args) => cmd::big::run(&env, &args),
+        Command::Advice { json } => cmd::advice::run(&env, json),
+        Command::Watch(args) => cmd::watch::run(&env, &args),
         Command::Doctor { json } => cmd::doctor::run(&env, json),
         Command::Config(c) => cmd::config::run(c, &env),
         #[cfg(feature = "mcp")]
@@ -121,6 +141,10 @@ fn json_command(command: &Command) -> Option<&'static str> {
         Command::Restore { json: true, .. } => Some("restore"),
         Command::Scan(a) if a.json => Some("scan"),
         Command::Clean(a) if a.act.json => Some("clean"),
+        Command::Drives { json: true } => Some("drives"),
+        Command::Big(a) if a.act.json => Some("big"),
+        Command::Advice { json: true } => Some("advice"),
+        Command::Watch(a) if a.json => Some("watch"),
         Command::Doctor { json: true } => Some("doctor"),
         Command::Config(c) if c.json() => Some(c.json_name()),
         _ => None,

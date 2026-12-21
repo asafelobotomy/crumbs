@@ -12,6 +12,9 @@ pub enum CoreError {
     /// A feature that refuses to run in this situation; the message says why.
     #[error("{0}")]
     Unavailable(&'static str),
+    /// A file the user named that crumbs will not touch; the message says why.
+    #[error("{}: {message}", path.display())]
+    File { path: PathBuf, message: String },
     #[error("failed to parse {what}: {message}")]
     Parse { what: String, message: String },
 }

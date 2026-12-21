@@ -38,11 +38,20 @@ pub struct Config {
     pub project_dirs: Vec<PathBuf>,
     /// Days a build folder must have gone unused to be preselected.
     pub build_age_days: u64,
+    /// Days since a coding agent's session was last written before
+    /// `agent-history` lists it. Default 30.
+    pub history_age_days: u64,
+    /// Free space, in percent of a drive, below which `drives` calls it low
+    /// and `watch` warns. Default 10.
+    pub low_space_percent: u32,
     /// Newest system snapshots `snapshots` keeps. Default 3.
     pub snapshots_keep: u32,
     /// One message per entry dropped on load (never read from the file).
     pub warnings: Vec<String>,
 }
+
+/// The largest `low_space_percent`: above it a drive would always be low.
+pub const MAX_LOW_PERCENT: u32 = 90;
 
 impl Config {
     /// Whether `scan` and `clean` run the category when none are named:
@@ -67,6 +76,8 @@ impl Default for Config {
             categories_on: Vec::new(),
             project_dirs: Vec::new(),
             build_age_days: 7,
+            history_age_days: 30,
+            low_space_percent: 10,
             snapshots_keep: 3,
             warnings: Vec::new(),
         }
@@ -90,6 +101,8 @@ struct RawConfig {
     categories_on: Vec<String>,
     project_dirs: Vec<String>,
     build_age_days: Option<i64>,
+    history_age_days: Option<i64>,
+    low_space_percent: Option<i64>,
     snapshots_keep: Option<i64>,
 }
 
@@ -203,6 +216,9 @@ pub fn load_config(env: &Env) -> Result<Config, CoreError> {
     let temp_age_days = at_least_one("temp_age_days", raw.temp_age_days, 7);
     let log_age_days = at_least_one("log_age_days", raw.log_age_days, 14);
     let build_age_days = at_least_one("build_age_days", raw.build_age_days, 7);
+    let history_age_days = at_least_one("history_age_days", raw.history_age_days, 30);
+    let low = at_least_one("low_space_percent", raw.low_space_percent, 10);
+    let low_space_percent = u32::try_from(low).unwrap_or(u32::MAX).min(MAX_LOW_PERCENT);
     // Beyond u32: keep everything, never wrap round to a small count.
     let snapshots_keep =
         u32::try_from(at_least_one("snapshots_keep", raw.snapshots_keep, 3)).unwrap_or(u32::MAX);
@@ -236,6 +252,8 @@ pub fn load_config(env: &Env) -> Result<Config, CoreError> {
         categories_on,
         project_dirs: paths(project_dirs),
         build_age_days,
+        history_age_days,
+        low_space_percent,
         snapshots_keep,
         warnings,
     })

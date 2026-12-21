@@ -106,7 +106,7 @@ SettingsTab {
         Layout.fillWidth: true
 
         Repeater {
-            model: tab.ready ? Prefs.NUMBER_KEYS : []
+            model: tab.ready ? Prefs.LIMIT_KEYS : []
 
             PrefNumber {
                 required property string modelData
@@ -115,6 +115,27 @@ SettingsTab {
                 settingKey: modelData
                 Layout.fillWidth: true
             }
+        }
+    }
+    SettingsCard {
+        title: "When a drive fills up"
+        iconName: "drive-harddisk"
+        visible: tab.ready
+        Layout.fillWidth: true
+
+        Loader {
+            // The warning's state is asked for once the tab is really open.
+            active: tab.ready
+            Layout.fillWidth: true
+            sourceComponent: PrefWatch {
+                host: tab.host
+            }
+        }
+        PrefNumber {
+            host: tab.host
+            view: tab.view
+            settingKey: "low_space_percent"
+            Layout.fillWidth: true
         }
     }
     SettingsCard {

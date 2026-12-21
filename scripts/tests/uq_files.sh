@@ -20,7 +20,7 @@ for pkg in crum-bs crum-bs-bin; do
     mkdir -p "$src/crumbs-$VERSION" "$out"
     cp -r LICENSE README.md uq "$src/crumbs-$VERSION/"
     mkdir -p "$src/crumbs-$VERSION/packaging"
-    cp -r packaging/kio "$src/crumbs-$VERSION/packaging/"
+    cp -r packaging/kio packaging/systemd "$src/crumbs-$VERSION/packaging/"
     # What the build leaves for package(): the release binary, or the downloaded static one.
     mkdir -p "$src/crumbs-$VERSION/target/release"
     echo '#!/bin/sh' > "$src/crumbs-$VERSION/target/release/crumbs"
@@ -32,6 +32,7 @@ for pkg in crum-bs crum-bs-bin; do
     [ "$got" = "$(want)" ] || fail "$pkg installs under usr/share/uq: $(echo "$got" | tr '\n' ' '); want: $(want | tr '\n' ' ')"
     [ -f "$out/usr/bin/crumbs" ] || fail "$pkg: no /usr/bin/crumbs"
     [ -f "$out/usr/share/kio/servicemenus/crumbs-uninstall.desktop" ] || fail "$pkg: no Dolphin entry"
+    [ -f "$out/usr/lib/systemd/user/crumbs-watch.service" ] || fail "$pkg: no low-space warning service"
     [ -f "$out/usr/share/licenses/$pkg/LICENSE" ] || fail "$pkg: no licence"
 done
 

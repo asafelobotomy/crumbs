@@ -349,6 +349,7 @@ fn assert_shows_replacement(out: &std::process::Output) {
 }
 
 mod apps_doctor;
+mod big_drives;
 mod clean;
 mod clean_2;
 mod clean_item;

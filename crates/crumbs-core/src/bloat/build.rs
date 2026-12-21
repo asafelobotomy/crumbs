@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use super::cache::new_item;
+use super::cargo_target;
 use super::{BloatItem, Category, ScanContext, Scanner};
 use crate::command::resolve_trusted;
 use crate::config::Config;
@@ -108,7 +109,7 @@ impl Scanner for BuildOutputScanner {
 /// The git repositories (real paths) in the real folder `root` or up to
 /// [`REPO_DEPTH`] levels below it; a repository's own subfolders are not
 /// searched for more.
-fn repositories(root: &Path) -> Vec<PathBuf> {
+pub(crate) fn repositories(root: &Path) -> Vec<PathBuf> {
     let mut found = Vec::new();
     let mut level = vec![root.to_path_buf()];
     let mut seen = 0usize;
@@ -275,11 +276,7 @@ fn repo_items(
             continue;
         };
         let days = last_changed_days(&repo.join(rel), cx.now);
-        let changed = match days {
-            0 => "last changed today".to_string(),
-            1 => "last changed 1 day ago".to_string(),
-            d => format!("last changed {d} days ago"),
-        };
+        let changed = changed_text(days);
         if let Some((pid, comm)) = &busy {
             item.preselected = false;
             item.note = Some(format!("{repo_label} is in use by {comm} (pid {pid})"));
@@ -294,6 +291,12 @@ fn repo_items(
             item.note = Some(format!(
                 "a virtual environment can be in use from outside the project; {changed}"
             ));
+        } else if days < cx.cfg.build_age_days
+            && let Some(parts) = cargo_target::parts(cx, &item)
+        {
+            // Used recently as a whole, but not all of it.
+            out.extend(parts);
+            continue;
         } else {
             item.preselected = days >= cx.cfg.build_age_days;
             item.note = Some(changed);
@@ -366,10 +369,19 @@ fn is_venv(rel: &str) -> bool {
         .is_some_and(|n| n == ".venv" || n == "venv")
 }
 
+/// "last changed 3 days ago".
+pub(super) fn changed_text(days: u64) -> String {
+    match days {
+        0 => "last changed today".into(),
+        1 => "last changed 1 day ago".into(),
+        d => format!("last changed {d} days ago"),
+    }
+}
+
 /// Whole days since the folder (or anything directly in it) last changed.
 /// Running what it holds changes nothing, so this is not when it was last
 /// used; [`process_using`] covers what runs from it now.
-fn last_changed_days(dir: &Path, now: SystemTime) -> u64 {
+pub(super) fn last_changed_days(dir: &Path, now: SystemTime) -> u64 {
     let mtime = |p: &Path| fs::symlink_metadata(p).and_then(|m| m.modified()).ok();
     let mut newest = mtime(dir);
     if let Ok(rd) = fs::read_dir(dir) {

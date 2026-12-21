@@ -10,6 +10,48 @@ var clip = Logic.clip;
 var number = Logic.number;
 var size = Logic.size;
 
+// ---- a space section --------------------------------------------------------------------------
+
+function emptyView() {
+    return { rows: [], unavailable: "", switchedOff: [], problem: "", total: 0, totalText: "" };
+}
+
+/// What a space section shows for a `scan` (or `scan --system`) result: the rows to list, a
+/// line for what isn't on this computer, a line for what crumbs has switched off, and a
+/// `problem` when the answer couldn't be read.
+function spaceView(result) {
+    var env = Logic.envelope(result);
+    var view = emptyView();
+    if (!env.data || !Array.isArray(env.data.categories)) {
+        view.problem = env.cli || env.error || "crumBS gave an answer this page can't read.";
+        return view;
+    }
+    var unavailable = [];
+    var off = [];
+    var all = Logic.categories(env.data);
+    for (var i = 0; i < all.length; i++) {
+        if (all[i].skipped)
+            off.push(all[i]);
+        else if (all[i].unavailable !== null)
+            unavailable.push(all[i].label);
+        else
+            view.rows.push(all[i]);
+    }
+    // How big each row is next to the biggest (for its bar), and the sum of them all.
+    var biggest = 0;
+    for (var r = 0; r < view.rows.length; r++) {
+        view.total += view.rows[r].total;
+        biggest = Math.max(biggest, view.rows[r].total);
+    }
+    for (var b = 0; b < view.rows.length; b++)
+        view.rows[b].share = biggest > 0 ? view.rows[b].total / biggest : 0;
+    view.totalText = view.total > 0 ? size(view.total) : "Nothing to free";
+    if (unavailable.length > 0)
+        view.unavailable = "Not on this computer: " + unavailable.join(", ");
+    view.switchedOff = off;
+    return view;
+}
+
 // ---- the overview's pie chart -------------------------------------------------------------
 
 /// The slice colours, in the order slices take them (biggest first), for a light and a dark
@@ -32,7 +74,7 @@ function isLightColor(color) {
     return lum > 140;
 }
 
-/// The slices of a space view's rows (Logic.spaceView): the biggest categories, each with its
+/// The slices of a space view's rows (spaceView): the biggest categories, each with its
 /// share, angles (radians from the top, clockwise) and colour; past PIE_SLICES - 1 of them the
 /// rest join one "Everything else" slice. Empty when nothing has a size.
 function pieSlices(rows, dark) {

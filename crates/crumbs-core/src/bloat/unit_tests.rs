@@ -19,6 +19,7 @@ fn category_round_trip_and_defaults() {
         "app-cache",
         "containers",
         "build-output",
+        "agent-history",
         "pkg-cache",
         "orphan-pkgs",
         "journal",
@@ -27,7 +28,7 @@ fn category_round_trip_and_defaults() {
         "flatpak-unused-system",
         "snapshots",
     ];
-    assert_eq!(Category::ALL.len(), 20);
+    assert_eq!(Category::ALL.len(), 21);
     for (c, n) in Category::ALL.iter().zip(names) {
         assert_eq!(c.as_str(), n);
         assert_eq!(Category::from_str(n).unwrap(), *c);
@@ -38,7 +39,10 @@ fn category_round_trip_and_defaults() {
         );
         assert_eq!(
             c.default_on(),
-            !matches!(c, Category::DevCache | Category::BuildOutput)
+            !matches!(
+                c,
+                Category::DevCache | Category::BuildOutput | Category::AgentHistory
+            )
         );
         // The system categories come last, from `pkg-cache` on.
         let first_system = names.iter().position(|x| *x == "pkg-cache").unwrap();

@@ -15,7 +15,7 @@ StorageHarness {
         function test_scan_on_open_only() {
             tryVerify(root.shows("App caches"));
             tryVerify(root.shows("Cleanup"));
-            compare(root.runs().map(c => c[1]).sort(), ["history", "scan", "scan-off"]);
+            compare(root.runs().map(c => c[1]).sort(), ["advice", "drives", "history", "scan", "scan-off"]);
             verify(root.fake.calls.some(c => c[0] === "watch" && c[1] === "history"), "history is followed, not polled");
             compare(root.runs("scan"), [["run", "scan", []]]);
         }
@@ -287,6 +287,45 @@ StorageHarness {
             compare(root.runs("config-set").length, 1);
             // the answer still says 7, so the row goes back to what crumBS has
             compare(spin.value, 7);
+        }
+
+        function test_refresh_sizes_the_switched_off_kinds_again() {
+            tryVerify(() => root.runs("scan-off").length === 1);
+            tryVerify(root.shows("App caches"));
+            root.findButton(root.loader.item, "Refresh").clicked();
+            tryVerify(() => root.runs("scan-off").length === 2);
+        }
+
+        function test_drives_and_advice_are_on_the_overview() {
+            tryVerify(root.shows("This computer"));
+            tryVerify(root.shows("Almost full: 18.0 GB free"));
+            tryVerify(root.shows("A swap file sits beside zram"));
+            compare(root.runs("big").length, 0, "big files wait for their tab");
+        }
+
+        function test_big_files_move_one_to_the_trash() {
+            root.openTab("Big files");
+            tryVerify(root.shows("windows 11.qcow2"));
+            compare(root.runs("big"), [["run", "big", ["0"]]]);
+            const moves = root.all(root.loader.item, []).filter(i => i.text === "Move to trash…" && i.clicked !== undefined && i.visible);
+            compare(moves.length, 2, "only the files crumBS may move");
+            moves[0].clicked();
+            tryVerify(root.idle);
+            compare(root.runs("big-trash"), [["run", "big-trash", ["/home/user/VMs/windows 11.qcow2"]]]);
+            tryVerify(() => root.runs("big").length === 2, 5000, "the list is read again");
+        }
+
+        function test_low_space_warning_is_switched_on() {
+            root.openTab("Preferences");
+            tryVerify(root.shows("Warn me when a drive is almost full"));
+            const row = root.all(root.loader.item, []).find(i => i.on !== undefined && i.read !== undefined);
+            tryVerify(() => row.on === false);
+            const toggle = root.all(row, []).find(i => i.toggled !== undefined);
+            root.fake.commands["watch-status"].output.data.enabled = true;
+            toggle.checked = true;
+            toggle.toggled();
+            tryVerify(() => root.runs("watch-on").length === 1);
+            tryVerify(() => toggle.checked === true && row.on === true);
         }
 
         function test_reset_all() {
