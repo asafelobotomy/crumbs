@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.12.2
+
+- The libraries crumBS is built on are updated. Nothing looks or works differently.
+
 ## 0.12.1
 
 - **Changed settings stand out.** In Preferences on crumBS's page in uQ Settings, a setting that isn't at its default is tinted, and a button beside it says what the default is and puts it back.
