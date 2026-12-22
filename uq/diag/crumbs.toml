@@ -11,6 +11,8 @@ severity = "warn"
 title = "crumBS's list of what it removed may be readable by others"
 means = "crumBS couldn't make its history private to you. The message says which file."
 fix = "Check that the folder ~/.local/state/crumbs belongs to you, then open Storage and cleanup again."
+page = "crumbs"
+command = "sudo chown -R \"$USER\": ~/.local/state/crumbs"
 
 [[code]]
 id = "CRUMBS-002"
@@ -27,6 +29,7 @@ title = "crumBS's upkeep skipped something"
 means = "It couldn't read part of what it wanted to look at, so it left that alone. The rest was done."
 fix = "Run `crumbs doctor` in a terminal: it says what crumBS can't use and why."
 page = "crumbs"
+command = "crumbs doctor"
 
 [[code]]
 id = "CRUMBS-004"

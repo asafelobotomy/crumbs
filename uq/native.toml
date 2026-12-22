@@ -17,7 +17,7 @@ version = "1.0.0"
 files = ["uq/pages/crumbs/uq-page.js"]
 
 [uq-diag]
-version = "1.1.0"
+version = "1.1.2"
 files = ["crates/crumbs-cli/src/uq_problem.rs"]
 codes = "uq/diag/crumbs.toml"
 sources = ["crates/crumbs-cli/src"]
