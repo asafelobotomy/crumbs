@@ -166,6 +166,7 @@ ColumnLayout {
     QQC2.TextField {
         id: filter
         placeholderText: "Filter by name"
+        Accessible.name: placeholderText
         visible: section.loaded
         Layout.fillWidth: true
     }
