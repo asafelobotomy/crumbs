@@ -319,3 +319,17 @@ test("filter matches the name, ignoring case", () => {
   assert.deepEqual(L.filterApps(rows, "", 2).more, true);
   assert.equal(L.filterApps(rows, "pacman", 200).rows.length, 0, "the id is not searched");
 });
+
+test("changedRows names what isn't at its default, and resetSteps puts it back", () => {
+  const copy = (value) => JSON.parse(JSON.stringify(value));
+  const defaults = { temp_age_days: 7, journal_max: "500M" };
+  const read = (values) => L.configView({ code: 0, output: { data: { path: "", values: { ...defaults, protect: ["~/x"], ...values }, defaults } } });
+  assert.deepEqual(copy(L.changedRows(null, null)), {});
+  assert.deepEqual(copy(L.changedRows(read({}), { watch: null, upkeep: false })), {});
+  const view = read({ temp_age_days: 3, categories_off: ["trash"], categories_on: ["build-output"] });
+  assert.deepEqual(copy(L.changedRows(view, { watch: true, upkeep: false })),
+    { "pref:temp_age_days": "7 days", "pref:category:trash": "On", "pref:category:build-output": "Off", "pref:watch": "Off" });
+  assert.deepEqual(copy(L.resetSteps("pref:temp_age_days", view)), [["config-reset", ["temp_age_days"]]]);
+  assert.deepEqual(copy(L.resetSteps("pref:category:trash", view)), [["config-remove", ["categories_off", "trash"]]]);
+  assert.deepEqual(copy(L.resetSteps("pref:category:build-output", view)), [["config-remove", ["categories_on", "build-output"]]]);
+});

@@ -19,6 +19,8 @@ ColumnLayout {
     readonly property var now: num.view ? num.view.numbers[num.settingKey] : null
     readonly property bool isSize: num.settingKey === "journal_max"
     readonly property string key: "pref:" + num.settingKey
+    /// Names the row in the page's changedSettings.
+    readonly property string changedKey: num.key
     /// A change that is not written yet.
     property bool pending: false
 
@@ -64,6 +66,7 @@ ColumnLayout {
         onTriggered: num.save()
     }
     SettingRow {
+        id: line
         label: num.about.label
         iconName: num.about.icon
         Layout.fillWidth: true
@@ -71,7 +74,8 @@ ColumnLayout {
         QQC2.Button {
             text: num.now ? "Back to " + num.now.defaultText : ""
             flat: true
-            visible: !!num.now && num.now.changed && !num.pending
+            // Settings has a button of its own for this where it marks changed settings.
+            visible: !!num.now && num.now.changed && !num.pending && line.marked !== true
             enabled: !!num.host && !num.host.busy
             onClicked: num.host.change(num.key, [["config-reset", [num.settingKey]]], num.sync)
         }

@@ -328,6 +328,22 @@ StorageHarness {
             tryVerify(() => toggle.checked === true && row.on === true);
         }
 
+        function test_changed_settings_are_named_and_put_back() {
+            const page = root.loader.item;
+            compare(Object.keys(page.changedSettings).length, 0, "nothing before the settings are read");
+            const data = root.fake.commands["config"].output.data;
+            data.defaults = Object.assign({}, data.values, { temp_age_days: data.values.temp_age_days + 1 });
+            root.openTab("Preferences");
+            tryVerify(root.shows("~/Games"));
+            const before = Object.keys(page.changedSettings);
+            compare(before, ["pref:temp_age_days"], "and no folder list");
+            const row = root.all(page, []).find(i => i.changedKey === before[0]);
+            verify(row !== undefined, before[0]);
+            page.resetSetting(before[0]);
+            tryVerify(root.idle);
+            verify(root.fake.calls.some(c => c[0] === "run" && /^config-(reset|add|remove)$/.test(c[1])));
+        }
+
         function test_reset_all() {
             root.openTab("Preferences");
             tryVerify(root.shows("Kinds of files crumBS looks for"));

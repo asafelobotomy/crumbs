@@ -16,12 +16,27 @@ SettingsTab {
     property var host
     property var view: null
     property var watching: null
+    /// The rows that aren't at their default (Page.qml's changedSettings).
+    readonly property var changed: Prefs.changedRows(tab.view, {
+        watch: watchRow.item ? watchRow.item.on : null,
+        upkeep: upkeepRow.item ? upkeepRow.item.view.on : null
+    })
     readonly property bool ready: tab.view !== null && tab.view.problem === ""
 
     function show(result) {
         if (Logic.isCancelled(result) || (result && result.error === "already running"))
             return;
         tab.view = Prefs.configView(result);
+    }
+
+    /// Puts one of them back.
+    function putBack(row) {
+        if (row === "pref:watch" && watchRow.item)
+            watchRow.item.set(false);
+        else if (row === "pref:upkeep" && upkeepRow.item)
+            upkeepRow.item.set(false);
+        else
+            tab.host.change(row, Prefs.resetSteps(row, tab.view));
     }
 
     function start() {
@@ -124,6 +139,7 @@ SettingsTab {
         Layout.fillWidth: true
 
         Loader {
+            id: watchRow
             // The warning's state is asked for once the tab is really open.
             active: tab.ready
             Layout.fillWidth: true
@@ -146,6 +162,7 @@ SettingsTab {
         Layout.fillWidth: true
 
         Loader {
+            id: upkeepRow
             active: tab.ready
             Layout.fillWidth: true
             sourceComponent: PrefUpkeep {
