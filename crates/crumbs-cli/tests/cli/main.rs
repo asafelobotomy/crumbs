@@ -355,6 +355,7 @@ mod clean_2;
 mod clean_item;
 mod config_show;
 mod doctor_flatpak;
+mod journal;
 mod named_system;
 mod preview_source;
 mod restore_dry;

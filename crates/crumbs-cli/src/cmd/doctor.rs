@@ -6,7 +6,8 @@ use crumbs_core::doctor::{DoctorReport, doctor};
 use crumbs_core::privilege::EscalationKind;
 use crumbs_core::{Env, SourceError, SourceKind};
 
-use super::context::{load_cfg, print_notes};
+use super::context::load_cfg;
+use super::problems::print_notes;
 use super::render::sanitise;
 use crate::output::{ErrorEntry, print_json_entries};
 

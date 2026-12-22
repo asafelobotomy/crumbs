@@ -6,7 +6,8 @@ use crumbs_core::Env;
 use crumbs_core::drives::drives;
 use serde_json::json;
 
-use super::context::{load_cfg, print_notes};
+use super::context::load_cfg;
+use super::problems::print_notes;
 use super::render::sanitise;
 use crate::output::{fmt_size, print_json_entries, print_table};
 

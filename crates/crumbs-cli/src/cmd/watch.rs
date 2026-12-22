@@ -17,6 +17,8 @@ use serde_json::json;
 
 use super::act::Out;
 use super::context::unit;
+use super::problems;
+use super::render::sanitise;
 use crate::output::{fmt_size, print_json_entries};
 
 const UNIT: &str = "crumbs-watch.service";
@@ -86,11 +88,11 @@ fn words(drive: &Drive) -> (String, String) {
 /// Shows the warning. Its button opens the Storage and cleanup page, where
 /// uQ is there to show it. The wait for a click is on a thread of its own.
 fn warn(env: &Env, drive: &Drive) {
+    let (title, text) = words(drive);
     let Some(notify) = resolve_trusted(env, "notify-send") else {
-        return;
+        return problems::not_shown(&title, "notify-send is gone (libnotify)");
     };
     let settings = resolve_trusted(env, "uq-settings");
-    let (title, text) = words(drive);
     std::thread::spawn(move || {
         let mut cmd = Command::new(notify);
         cmd.args([
@@ -104,8 +106,16 @@ fn warn(env: &Env, drive: &Drive) {
         let answer = cmd
             .args(["--", &title, &text])
             .stdin(Stdio::null())
-            .stderr(Stdio::null())
+            .stderr(Stdio::piped())
             .output();
+        match &answer {
+            Ok(a) if a.status.success() => {}
+            Ok(a) => {
+                let why = String::from_utf8_lossy(&a.stderr);
+                problems::not_shown(&title, &sanitise(why.trim()));
+            }
+            Err(e) => problems::not_shown(&title, &format!("notify-send: {e}")),
+        }
         if let (Some(settings), Ok(answer)) = (settings, answer)
             && String::from_utf8_lossy(&answer.stdout).trim() == "open"
             && let Ok(mut child) = Command::new(settings)

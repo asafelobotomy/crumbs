@@ -15,7 +15,8 @@ use serde_json::json;
 
 use super::act::{ActFlags, Out, Target, apply, precheck, refuse_failed, stop};
 use super::build::{Built, Draft, Pick, Refusal, Stop, expand_home, not_found};
-use super::context::{ScanSetup, print_notes};
+use super::context::ScanSetup;
+use super::problems::print_notes;
 use super::render::sanitise;
 use super::scan::{USER_AND_SYSTEM, cross_kind};
 use crate::output::{ErrorEntry, fmt_size, print_json_entries};

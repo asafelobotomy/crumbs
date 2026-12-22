@@ -1,7 +1,6 @@
 //! Shared setup for commands that need leftovers: config, rules, a full
 //! inventory and the leftover index.
 
-use std::io::Write;
 use std::process::{Command, Stdio};
 
 use crumbs_core::command::{SystemRunner, resolve_trusted};
@@ -133,15 +132,7 @@ pub fn unit(env: &Env, name: &str, want: Option<bool>) -> Result<bool, String> {
     Ok(call(&["is-enabled", "--quiet"])?.status.success())
 }
 
-/// Prints notes as `warning: <source>: <message>` on stderr, or for
-/// `config` as `warning: <message>`.
-pub fn print_notes(notes: &[ErrorEntry]) -> std::io::Result<()> {
-    anstream::stderr()
-        .lock()
-        .write_all(notes_text(notes).as_bytes())
-}
-
-/// The lines [`print_notes`] prints, sanitised.
+/// The lines [`super::problems::print_notes`] prints, sanitised.
 pub fn notes_text(notes: &[ErrorEntry]) -> String {
     let mut text = String::new();
     for n in notes {

@@ -6,8 +6,8 @@ AUR=$PWD/packaging/aur
 # The files the uq/ folder should put under usr/share/uq: its launcher action and every file of
 # the Settings page (not uq/README.md). uq/pages/<id>/ goes to settings/pages/<id>/.
 uq_files() {
-    (cd uq && find launcher pages -type f | sort) |
-        sed -e 's|^launcher/|usr/share/uq/launcher/|' -e 's|^pages/|usr/share/uq/settings/pages/|' | sort
+    (cd uq && find diag launcher pages -type f | sort) |
+        sed -e 's|^diag/|usr/share/uq/diag/|' -e 's|^launcher/|usr/share/uq/launcher/|' -e 's|^pages/|usr/share/uq/settings/pages/|' | sort
 }
 WORK=$HOME/.cache/crumbs-test/aur
 # The builds run as a container user, so their files are removed from
