@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 0.12.1
+
+- **Changed settings stand out.** In Preferences on crumBS's page in uQ Settings, a setting that isn't at its default is tinted, and a button beside it says what the default is and puts it back.
 - **Problems have codes.** What goes wrong in the daily upkeep or the low-space warning is logged with a code (`CRUMBS-001` to `CRUMBS-005`) that uQ's Settings › Problems explains, and a crash leaves a record there. What you see in a terminal has not changed.
 - The low-space warning says so in the log when its notification can't be shown. It used to say nothing.
 

@@ -15,6 +15,8 @@ ColumnLayout {
     /// true, false, or null while it isn't known.
     property var on: null
     property string problem: ""
+    /// Names the row in the page's changedSettings.
+    readonly property string changedKey: "pref:watch"
 
     function read() {
         if (!watch.host || !watch.host.ctx)
@@ -25,6 +27,10 @@ ColumnLayout {
             watch.on = Space.watchOn(result);
             watch.problem = watch.on === null ? Logic.envelope(result).cli || "crumBS can't tell whether this is on." : "";
         });
+    }
+
+    function set(want) {
+        watch.host.change("pref:watch", [[want ? "watch-on" : "watch-off", []]], watch.read);
     }
 
     spacing: 2
@@ -45,7 +51,7 @@ ColumnLayout {
                 const want = toggle.checked;
                 // crumBS's answer moves the switch, not the click.
                 toggle.checked = Qt.binding(() => watch.on === true);
-                watch.host.change("pref:watch", [[want ? "watch-on" : "watch-off", []]], watch.read);
+                watch.set(want);
             }
         }
     }

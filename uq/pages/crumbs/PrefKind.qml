@@ -15,6 +15,8 @@ ColumnLayout {
     /// Prefs.configView().
     property var view: null
     readonly property string key: "pref:category:" + kind.about.category
+    /// Names the row in the page's changedSettings.
+    readonly property string changedKey: kind.key
     readonly property string found: kind.host ? kind.host.foundText(kind.about.category) : ""
 
     spacing: 2

@@ -16,6 +16,11 @@ SettingsPage {
     property var theme
     /// The [[setting]] row Settings search jumped to; the rows flash, and their tab opens.
     property string highlight
+    /// The preferences that aren't at their default, which Settings marks and can put back.
+    readonly property var changedSettings: prefs.changed
+    function resetSetting(settingId) {
+        prefs.putBack(settingId);
+    }
     /// The key of the row whose write is running, "" when none. Only one write runs at a time.
     property string workingKey: ""
     /// The command id of the write that is running, "" when none.
@@ -307,6 +312,7 @@ SettingsPage {
     }
 
     PreferencesTab {
+        id: prefs
         host: page
     }
 }

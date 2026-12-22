@@ -1,5 +1,6 @@
 .pragma library
 .import "logic.js" as Logic
+.import "uq-page.js" as UqPage
 // The Storage and cleanup page's Preferences tab (`crumbs config`): the settings in plain words,
 // their defaults, and the changes that switch a kind of file on or off. No Qt calls, so Node can
 // test it (tests/uq/). Shared helpers and the patterns are in logic.js.
@@ -154,7 +155,7 @@ function configView(result) {
     view.on = strings(values.categories_on);
     var all = kinds(false).concat(kinds(true));
     for (var n = 0; n < all.length; n++)
-        if (categoryOn(all[n].category, view) !== (OFF_BY_DEFAULT.indexOf(all[n].category) < 0))
+        if (categoryOn(all[n].category, view) !== onByDefault(all[n].category))
             view.changed++;
     return view;
 }
@@ -167,6 +168,38 @@ function categoryOn(category, view) {
     if (ONLY_WHEN_ON.indexOf(category) >= 0)
         return on.indexOf(category) >= 0;
     return off.indexOf(category) < 0 || on.indexOf(category) >= 0;
+}
+
+/// The rows that aren't at their default, {the row's key: the default in words}, which Settings
+/// marks: numbers, kinds of files, and the two jobs (`jobs`: {watch, upkeep}, each true, false or
+/// null while it isn't known; both start off). The folder lists are yours to fill, so they aren't.
+function changedRows(view, jobs) {
+    var rows = [];
+    if (view && view.problem === "") {
+        for (var k in view.numbers)
+            if (view.numbers[k].changed)
+                rows.push({ id: "pref:" + k, value: true, "default": false, words: view.numbers[k].defaultText });
+        kinds(false).concat(kinds(true)).forEach(function (kind) {
+            rows.push({ id: "pref:category:" + kind.category, value: categoryOn(kind.category, view), "default": onByDefault(kind.category) });
+        });
+    }
+    ["watch", "upkeep"].forEach(function (job) {
+        rows.push({ id: "pref:" + job, value: !!jobs && jobs[job] === true, "default": false });
+    });
+    return UqPage.changedSettings(rows);
+}
+
+function onByDefault(category) {
+    return OFF_BY_DEFAULT.indexOf(category) < 0;
+}
+
+/// The config changes that put a row of changedRows back (not the two jobs').
+function resetSteps(row, view) {
+    var kind = /^pref:category:(.+)$/.exec(row);
+    if (kind)
+        return categorySteps(kind[1], onByDefault(kind[1]), view);
+    var key = row.replace(/^pref:/, "");
+    return NUMBER_KEYS.indexOf(key) >= 0 ? [["config-reset", [key]]] : [];
 }
 
 /// The config changes, as [command, args] pairs in order, that switch `category` on or off.
