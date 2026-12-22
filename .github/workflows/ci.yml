@@ -1,7 +1,9 @@
 name: CI
 
 on:
+  # main only: every other branch is covered by its pull request.
   push:
+    branches: [main]
   pull_request:
 
 permissions:
