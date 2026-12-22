@@ -19,9 +19,10 @@ use crumbs_core::{App, Env, SourceKind};
 use serde_json::json;
 
 use super::build::{Refusal, Stop};
-use super::context::{notes_text, print_notes};
+use super::context::notes_text;
 use super::manual::{is_privileged, manual_commands};
-use super::render;
+use super::problems::print_notes;
+use super::{problems, render};
 use crate::output::{ErrorEntry, finding_kind, print_json_entries};
 use crate::prompt;
 
@@ -105,8 +106,8 @@ impl Out<'_> {
         causes: &[ErrorEntry],
     ) -> anyhow::Result<ExitCode> {
         print_notes(causes)?;
+        problems::error(&render::sanitise(msg))?;
         let mut err = anstream::stderr().lock();
-        writeln!(err, "error: {}", render::sanitise(msg))?;
         for d in details {
             writeln!(err, "  {}", render::sanitise(d))?;
         }
@@ -125,8 +126,8 @@ impl Out<'_> {
         mut data: serde_json::Value,
         warnings: &[ErrorEntry],
     ) -> anyhow::Result<ExitCode> {
+        problems::error(msg)?;
         let mut err = anstream::stderr().lock();
-        writeln!(err, "error: {msg}")?;
         if !manual.is_empty() {
             writeln!(err, "to do it yourself, run:")?;
         }
@@ -299,7 +300,7 @@ pub fn apply(
         if stopped {
             let mut all = errors.to_vec();
             all.push(ErrorEntry::new("cli", BATCH_STOPPED.to_string()));
-            writeln!(anstream::stderr().lock(), "error: {BATCH_STOPPED}")?;
+            problems::error(BATCH_STOPPED)?;
             print_json_entries(out.command, &data, &all)?;
             return Ok(ExitCode::from(outcome.exit_code));
         }
@@ -321,9 +322,18 @@ pub fn apply(
             );
         }
         if stopped {
-            writeln!(anstream::stderr().lock(), "error: {BATCH_STOPPED}")?;
+            problems::error(BATCH_STOPPED)?;
             return Ok(ExitCode::from(outcome.exit_code));
         }
+    }
+    let failed = reports
+        .iter()
+        .flatten()
+        .flat_map(|r| &r.results)
+        .filter(|r| !r.ok)
+        .count();
+    if failed > 0 {
+        problems::not_all_removed(failed);
     }
     Ok(ExitCode::from(outcome.exit_code))
 }

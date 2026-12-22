@@ -9,7 +9,8 @@ use crumbs_core::command::SystemRunner;
 use crumbs_core::{Env, SourceError};
 
 use super::build::{Refusal, Stop};
-use super::context::{ScanSetup, print_notes};
+use super::context::ScanSetup;
+use super::problems::print_notes;
 use super::render::sanitise;
 use crate::output::{ErrorEntry, fmt_size, print_json_entries, print_table_with_details};
 

@@ -11,7 +11,8 @@ use crumbs_core::config::journal_size_bytes;
 
 use super::act::{ActFlags, Out, Target, apply, precheck};
 use super::build::expand_home;
-use super::context::{load_cfg, print_notes};
+use super::context::load_cfg;
+use super::problems::print_notes;
 use super::render::shown_path;
 use crate::output::{fmt_size, print_json_entries, print_table};
 

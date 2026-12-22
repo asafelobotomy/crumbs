@@ -7,7 +7,8 @@ use crumbs_core::Env;
 use crumbs_core::restore::{RestoreOutcome, restore};
 use serde_json::json;
 
-use super::context::{load_cfg, print_notes};
+use super::context::load_cfg;
+use super::problems::print_notes;
 use super::render::{sanitise, shown_path};
 use crate::output::{ErrorEntry, print_json_entries};
 

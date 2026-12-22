@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Problems have codes.** What goes wrong in the daily upkeep or the low-space warning is logged with a code (`CRUMBS-001` to `CRUMBS-005`) that uQ's Settings › Problems explains, and a crash leaves a record there. What you see in a terminal has not changed.
+- The low-space warning says so in the log when its notification can't be shown. It used to say nothing.
+
 ## 0.12.0
 
 - **Duplicates.** A new tab lists files that are the same, byte for byte. On Btrfs and XFS, "Keep all, store once" frees the space and leaves every copy where it is; the kernel compares the content itself before it does. Or one copy goes to the trash. `crumbs dupes` does the same.

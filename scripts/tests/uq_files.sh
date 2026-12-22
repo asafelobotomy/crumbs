@@ -8,8 +8,8 @@ SCRATCH=$HOME/.cache/crumbs-test/uq-files
 rm -rf "$SCRATCH"
 
 want() {
-    (cd uq && find launcher pages -type f | sort) |
-        sed -e 's|^launcher/|usr/share/uq/launcher/|' -e 's|^pages/|usr/share/uq/settings/pages/|' | sort
+    (cd uq && find diag launcher pages -type f | sort) |
+        sed -e 's|^diag/|usr/share/uq/diag/|' -e 's|^launcher/|usr/share/uq/launcher/|' -e 's|^pages/|usr/share/uq/settings/pages/|' | sort
 }
 [ -n "$(want)" ] || fail "uq/ holds no files"
 

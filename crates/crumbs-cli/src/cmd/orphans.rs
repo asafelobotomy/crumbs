@@ -12,7 +12,8 @@ use super::act::{
     ActFlags, Out, Target, apply, choose, plannable, precheck, refuse_source_errors, stop,
 };
 use super::build::{Built, Draft, Pick, Refusal, Stop, expand_home};
-use super::context::{Context, print_notes};
+use super::context::Context;
+use super::problems::print_notes;
 use super::render::{finding_size, sanitise, shown_path};
 use crate::output::{
     confidence, finding_kind, fmt_size, partial_failure, print_json_entries, print_table,

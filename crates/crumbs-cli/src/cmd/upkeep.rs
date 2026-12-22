@@ -16,8 +16,10 @@ use crumbs_core::upkeep::{CACHES, categories, pick, records_use};
 use serde_json::json;
 
 use super::act::{ActFlags, Out, Target, apply};
-use super::context::{ScanSetup, load_cfg, print_notes, unit};
+use super::context::{ScanSetup, load_cfg, unit};
+use super::problems::print_notes;
 use crate::output::{ErrorEntry, fmt_size, print_json_entries};
+use crate::uq_problem;
 
 const UNIT: &str = "crumbs-upkeep.timer";
 const NO_RECORD: &str = "caches are left alone: the drive with your caches does not record when a \
@@ -64,7 +66,13 @@ pub fn run(env: &Env, args: &UpkeepArgs) -> anyhow::Result<ExitCode> {
     }
     if !tracked(env) {
         which.retain(|c| !CACHES.contains(c));
-        errors.push(ErrorEntry::new("upkeep", NO_RECORD.into()));
+        if uq_problem::journal() {
+            // Every day the same on such a drive: said, but no problem to look at.
+            // uq-diag: passed on
+            uq_problem::problem(uq_problem::Level::Info, "crumbs", NO_RECORD);
+        } else {
+            errors.push(ErrorEntry::new("upkeep", NO_RECORD.into()));
+        }
     }
     let cx = ScanContext {
         env,

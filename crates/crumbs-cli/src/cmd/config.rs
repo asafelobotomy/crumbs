@@ -10,7 +10,8 @@ use crumbs_core::config::Config;
 use crumbs_core::config::edit::{Edit, KEYS, apply_edit, config_path, minimum};
 use serde_json::{Value, json};
 
-use super::context::{ConfigError, load_cfg, print_notes};
+use super::context::{ConfigError, load_cfg};
+use super::problems::print_notes;
 use super::render::sanitise;
 use crate::output::print_json_entries;
 

@@ -13,6 +13,7 @@ pub mod history;
 pub mod manual;
 pub mod map;
 pub mod orphans;
+pub mod problems;
 pub mod render;
 pub mod restore;
 pub mod scan;

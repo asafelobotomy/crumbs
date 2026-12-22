@@ -3,6 +3,9 @@ mod cmd;
 mod mcp;
 mod output;
 mod prompt;
+#[rustfmt::skip]
+#[allow(dead_code)]
+mod uq_problem; // uQ's native/uq-diag, vendored unchanged
 
 #[cfg(debug_assertions)]
 use std::path::PathBuf;
@@ -111,7 +114,7 @@ fn run(cli: Cli) -> anyhow::Result<ExitCode> {
         return mcp::serve(env);
     }
     for w in crumbs_core::history::harden_files(&env) {
-        eprintln!("warning: history: {}", cmd::render::sanitise(&w));
+        cmd::problems::history(&cmd::render::sanitise(&w));
     }
     match cli.command {
         Command::Apps(c) => cmd::apps::run(c, &env),
@@ -180,6 +183,7 @@ fn has_debug_only_env<I: IntoIterator<Item = std::ffi::OsString>>(names: I) -> b
 }
 
 fn main() -> ExitCode {
+    uq_problem::install_panic_hook("crumbs", env!("CARGO_PKG_VERSION"));
     let cli = Cli::parse();
     let json_command = json_command(&cli.command);
     #[cfg(not(debug_assertions))]
@@ -201,7 +205,7 @@ fn main() -> ExitCode {
             if broken_pipe {
                 return ExitCode::SUCCESS;
             }
-            eprintln!("error: {e:#}");
+            let _ = cmd::problems::error(&format!("{e:#}"));
             if let Some(command) = json_command {
                 let source = if e.is::<cmd::context::ConfigError>() {
                     "config"

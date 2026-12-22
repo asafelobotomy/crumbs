@@ -11,7 +11,8 @@ use crumbs_core::sources::ListOptions;
 use crumbs_core::{App, Env, SourceKind};
 use serde_json::json;
 
-use super::context::{Context, load_cfg, print_notes};
+use super::context::{Context, load_cfg};
+use super::problems::print_notes;
 use super::render::{finding_size, sanitise, shown_path};
 use crate::output::{
     ErrorEntry, confidence, finding_kind, fmt_size, partial_failure, print_json_entries,
