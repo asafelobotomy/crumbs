@@ -34,3 +34,18 @@ fn clean_item_refuses_what_a_scan_does_not_list() {
     assert!(real(&t, "/home/user/.cache/aaa/x").exists());
     assert!(real(&t, "/home/user/Documents/notes").exists());
 }
+
+#[test]
+fn clean_item_takes_an_item_without_a_path_by_its_label() {
+    let t = FixtureTree::new();
+    let (code, _, stderr) = run_out(crumbs(&t).args([
+        "clean",
+        "--yes",
+        "--item",
+        "docker build cache",
+        "containers",
+    ]));
+    // Not listed here: there is no Docker.
+    assert_eq!(code, 2);
+    assert!(stderr.contains("docker build cache"), "{stderr}");
+}

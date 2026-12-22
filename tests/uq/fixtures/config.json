@@ -14,6 +14,8 @@
       "log_age_days": 14,
       "build_age_days": 7,
       "history_age_days": 30,
+      "upkeep_trash_days": 30,
+      "upkeep_cache_days": 90,
       "low_space_percent": 10,
       "snapshots_keep": 3,
       "pkg_cache_keep": 2,

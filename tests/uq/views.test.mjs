@@ -136,8 +136,8 @@ test("a picked folder is its path; anything else is nothing", () => {
 test("itemRows: what is in a category, and what can be cleaned one by one", () => {
   const v = L.itemRows("cache", [{ label: "Brave", path: "/home/u/.cache/Brave", size: 2000, note: "running" }, { label: "image x", path: null, size: null }, 5]);
   assert.deepEqual(v.rows, [
-    { path: "/home/u/.cache/Brave", name: "Brave", where: "~/.cache/Brave", sizeText: "2.0 kB", note: "running", command: "item-for-good" },
-    { path: null, name: "image x", where: "", sizeText: "—", note: "", command: null },
+    { path: "/home/u/.cache/Brave", name: "Brave", where: "~/.cache/Brave", sizeText: "2.0 kB", note: "running", command: "item-for-good", target: "/home/u/.cache/Brave" },
+    { path: null, name: "image x", where: "", sizeText: "—", note: "", command: null, target: "image x" },
   ]);
   assert.equal(L.itemRows("cache", [{ label: "x", path: "/home/u/x", size: 1, size_shared: 2000, note: "in use" }]).rows[0].note, "in use · 2.0 kB more stays taken until older snapshots go");
   assert.equal(L.itemRows("logs", [{ label: "x", path: "/home/u/x" }]).rows[0].command, "item-trash");

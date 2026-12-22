@@ -658,13 +658,13 @@ With `--leftovers-only`, the plan leaves out what launches or opens the app: its
 |---|---|---|
 | `batch` | string | Batch ID. |
 | `time` | string | RFC 3339 UTC time of the batch's first entry. |
-| `label` | string | By the entries' `kind`: the app ID for `uninstall`, otherwise `orphans` or `clean`; `restore` for a batch made by `restore`. Entries without `kind` (written by earlier builds) give the app ID, or `orphans` when there is none. |
+| `label` | string | By the entries' `kind`: the app ID for `uninstall`, otherwise `orphans`, `clean`, `dupes` or `upkeep`; `restore` for a batch made by `restore`. Entries without `kind` (written by earlier builds) give the app ID, or `orphans` when there is none. |
 | `items` | number | Number of entries. |
 | `size` | number | Bytes of the entries that succeeded. |
 | `restored` | number | Entries of this batch that a later successful restore put back. |
 | `entries` | array | History entries (below). |
 
-**History entry**: `id` (`<batch>-<index>`), `batch`, `time`, `action` (`trash`, `delete`, `edit-file`, `restore`, `command`, `privileged-command` or `package-remove`; lines written by earlier builds may say `edit_file`, which means the same), `path`, `trashed` (null, or `{ original, files_path, info_path }`), `backup` (string or null), `size` (number), `ok` (boolean), `error` (string or null), `app_id` (string or null), `restores` (string or null), `argv` (array of string; present on `command`, `privileged-command` and `package-remove` entries only), `packages` (array of `[name, version]` pairs; present on `package-remove` entries only), `source` (string: `pacman`, `dpkg` or `rpm`; present on `package-remove` entries; absent on lines written before M5, which were all pacman) and `scope` (string; present only on a system delete: `system` or `system-tree`) and `kind` (string: `uninstall`, `orphans` or `clean`, the command that made the batch; absent on `restore` entries and on lines written by earlier builds).
+**History entry**: `id` (`<batch>-<index>`), `batch`, `time`, `action` (`trash`, `delete`, `edit-file`, `restore`, `command`, `privileged-command`, `package-remove` or `share`; lines written by earlier builds may say `edit_file`, which means the same), `path`, `trashed` (null, or `{ original, files_path, info_path }`), `backup` (string or null), `size` (number), `ok` (boolean), `error` (string or null), `app_id` (string or null), `restores` (string or null), `argv` (array of string; present on `command`, `privileged-command` and `package-remove` entries only), `packages` (array of `[name, version]` pairs; present on `package-remove` entries only), `source` (string: `pacman`, `dpkg` or `rpm`; present on `package-remove` entries; absent on lines written before M5, which were all pacman) and `scope` (string; present only on a system delete: `system` or `system-tree`) and `kind` (string: `uninstall`, `orphans`, `clean`, `dupes` or `upkeep`, the command that made the batch; absent on `restore` entries and on lines written by earlier builds).
 
 - `trashed` is set for `trash` entries, and on `restore` entries it repeats the trash record that was restored.
 - On an `edit-file` entry, `backup` is the copy of the file as it was before the edit.
@@ -673,6 +673,7 @@ With `--leftovers-only`, the plan leaves out what launches or opens the app: its
 - A `privileged-command` entry is the same for a command that ran as root: `path` is the program's in-system path, `argv` its arguments, `size` the measured `freed` when there is one, else the size the scan estimated (0 when unknown), `trashed` and `backup` null. It cannot be restored.
 - A `package-remove` entry records a package removal that ran as root: `path` is the package manager (`/usr/bin/pacman`, `/usr/bin/dpkg` or `/usr/bin/rpm`), `argv` the exact arguments, `packages` the `[name, version]` of each package that is **gone** afterwards (empty when the removal failed or was denied; after a partial failure only what was removed). `crumbs restore` says `packages cannot be restored by crumbs`. A permanent `delete` of a system file (`coredumps`) is recorded as a `delete` entry, and so is a system-tree delete, with `scope` `system-tree`; both are root-owned deletes that `restore` refuses by name.
 - Failed and skipped attempts are recorded too (`ok` false, `error` set). A denied escalation is recorded with `ok` false.
+- A `share` entry (made by `dupes --share`) has the copy's `path`, and `size` is what storing it once freed. The file itself did not change, so there is nothing to restore.
 - A batch made by `clean` has `app_id` null and `kind` `clean` on its entries, so `history` labels it `clean`.
 
 The history file is `history.jsonl` in the `crumbs` directory under the state directory (`~/.local/state/crumbs`). crumbs opens the directory and the file without following symlinks and refuses (an error, nothing written) when either is a symlink. An existing directory or file with looser permissions is tightened to `0700` and `0600` (owner bits are kept), and each tightening is reported as `warning: history: ...` on stderr; a symlinked directory is neither followed nor tightened.
@@ -798,15 +799,15 @@ Two further refusal texts, both with `ok` false and the entry's own `entry_id`:
 
 `crumbs scan [--category <name>]... [--details] [--user] [--json]` is strictly read-only: it never changes a file and never writes history. `--system` scans the system categories instead (also read-only, no administrator rights needed; naming a system category with `--category` implies it). `--user --system` exits 2 with `use either --user or --system`, and so does a named category of the other kind (`category 'cache' is a user category and cannot be used with --system`); under `--json` that is an envelope with `data: null` and a `cli` error. Under `--json` a category that cannot run here has an `unavailable` reason; the human table shows `unavailable (<reason>)` in its note column.
 
-`data`: `categories`, an array of **CategoryReport**, one per listed category in this fixed order. The fourteen user categories: `cache`, `thumbnails`, `trash`, `temp`, `browser-cache`, `dev-cache`, `flatpak-unused`, `appimage-old`, `logs`, `aur-build`, `app-cache`, `containers`, `build-output`, `agent-history`. The seven system categories, after them: `pkg-cache`, `orphan-pkgs`, `journal`, `coredumps`, `system-temp`, `flatpak-unused-system`, `snapshots`.
+`data`: `categories`, an array of **CategoryReport**, one per listed category in this fixed order. The seventeen user categories: `cache`, `thumbnails`, `trash`, `temp`, `browser-cache`, `dev-cache`, `flatpak-unused`, `appimage-old`, `logs`, `aur-build`, `app-cache`, `containers`, `ai-models`, `game-cache`, `game-data`, `build-output`, `agent-history`. The seven system categories, after them: `pkg-cache`, `orphan-pkgs`, `journal`, `coredumps`, `system-temp`, `flatpak-unused-system`, `snapshots`.
 
-- With no `--category`, the fourteen user categories are listed; with `--system`, the seven system ones. Categories not enabled are listed with `skipped: true`: those in `categories_off` (default: `dev-cache`) and `build-output` and `agent-history` unless `categories_on` lists them (`categories_on` also overrides `categories_off`). They, an empty `items` and `total` 0, and are not scanned.
+- With no `--category`, the seventeen user categories are listed; with `--system`, the seven system ones. Categories not enabled are listed with `skipped: true`: those in `categories_off` (default: `dev-cache`) and `build-output` and `agent-history` unless `categories_on` lists them (`categories_on` also overrides `categories_off`). They, an empty `items` and `total` 0, and are not scanned.
 - With `--category`, exactly the named categories are listed and scanned, even ones switched off in the config.
 - With `--switched-off` (and `--system` for the system ones), exactly the categories that are not enabled are listed and scanned, to see what they would add; `categories` is empty when none is. It cannot be combined with `--category` (exit 2).
 
 | Field | Type | Meaning |
 |---|---|---|
-| `category` | string | One of the twenty-one names above. |
+| `category` | string | One of the twenty-four names above. |
 | `items` | array | BloatItems, largest first. |
 | `total` | number | Sum of the known item sizes, in bytes. |
 | `unknown_sizes` | number | Items whose size is unknown (`size` null). The real total is larger. |
@@ -845,7 +846,10 @@ Two further refusal texts, both with `ok` false and the entry's own `entry_id`:
 | `aur-build` | one item per `pamac-build-*` folder you own in pamac's `BuildDirectory` (`/etc/pamac.conf`, default `/var/tmp`; only `/tmp` or `/var/tmp`), labelled `pamac build trees (N packages)` | `delete` with `scope` `user-temp` | Preselected unless a process works in it (`in use by makepkg (pid 77)`). Preselected also unless a process runs a program from it or has a file open in it. Right before deleting a `/var/tmp` child, any of these refuses the action (`refusing: <path> is in use by <name> (pid <n>)`); in `/tmp` the item gets `temp`'s staleness re-check instead. As root the category is `unavailable` (`not available as root`) and lists nothing. |
 | `aur-build` | one item per package folder in `~/.cache/bindaru/build` and `~/.cache/bindle/aur`, and for each folder in `~/aur` with a `PKGBUILD`: its `src` and `pkg`, and each built `*.pkg.tar*` | `delete` with `scope` `home` | Preselected unless in use. In `~/aur`, a `src` or `pkg` changed within `build_age_days` is held back, and a built package always is. |
 | `app-cache` | one item per cache folder (`Cache`, `Code Cache`, `GPUCache`, `DawnCache`, `DawnGraphiteCache`, `DawnWebGPUCache`, `GrShaderCache`, `ShaderCache`, `CachedData`) of each folder in `~/.config` that has Chromium's `Local State`, labelled `<app>: <folder>` | `trash` | `<app> is running` and not preselected when a process has `--user-data-dir=<that folder>` on its command line or a file open in it. |
-| `containers` | `N untagged <engine> images` (one item per engine, sized by each image's `Size` less its `SharedSize`, which only podman reports) and `<engine> volume <name>` (one per unused volume, sized by its mount point when readable) | `command`: `<engine> image prune -f`; `<engine> volume rm <name>` | Engines `podman` and `docker`, from the trusted directories; one that fails to answer lists nothing. Volumes are never preselected (`used by no container, but a volume can hold data you want`), and only names matching `[a-zA-Z0-9][a-zA-Z0-9_.-]*` are listed. |
+| `containers` | `N untagged <engine> images` (one item per engine, sized by each image's `Size` less its `SharedSize`, which only podman reports), `docker build cache`, `stopped <engine> container <name>` (one per container that has stopped; not one of Distrobox or Toolbox) and `<engine> volume <name>` (one per unused volume, sized by its mount point when readable) | `command`: `<engine> image prune -f`; `docker builder prune -af`; `<engine> rm <id>`; `<engine> volume rm <name>` | Engines `podman` and `docker`, from the trusted directories; one that fails to answer lists nothing. Volumes are never preselected (`used by no container, but a volume can hold data you want`), and only names matching `[a-zA-Z0-9][a-zA-Z0-9_.-]*` are listed. The build cache and stopped containers are never preselected either. |
+| `ai-models` | `<repo>: N old versions` (one per repo) and `<repo>: a download that never finished` (one per file) in Hugging Face's cache | `delete` with `scope` `home` | An old version is one that no branch or tag of the cache points at while another version is; never preselected. A repo with no such pointer at all is left alone. An unfinished download is preselected when it is more than a day old. The current version of a model is never listed. |
+| `game-cache` | one item per game in Steam's `shadercache`, labelled with the game | `delete` with `scope` `home` | Preselected only when the game is no longer installed in any library, every library could be read and Steam is not running. Only libraries in the home folder. |
+| `game-data` | one item per Proton folder (`compatdata`) of a game that is no longer installed | `trash` | Never preselected: it can hold saves that are nowhere else. Listed only when every Steam library could be read. |
 | `build-output` | one item per build folder, labelled `<repository>/<folder>` relative to its project folder | `trash` | Runs unnamed only when `categories_on` lists it. See the README for the kinds and the search. Only folders that `git -C <repo> --literal-pathspecs --work-tree=<repo> -c core.fsmonitor=false -c core.untrackedCache=false ls-files --others --ignored --exclude-standard --directory -z -- <candidates>` lists whole, or that lie in a folder it lists whole (git lists a folder whole only when every file in it is untracked and ignored; `--work-tree` overrides a repository's `core.worktree`, and the `-c` options keep its config from running a command during the scan); none when git fails. Project folders are resolved to their real path first and rebased onto home when they lie in home's real path (a folder outside home lists nothing). A repository nested inside another (a `.git` directory or file below it) is checked by its own git. `note` is `last changed N days ago` (`today`, `1 day ago`); `<repository> is in use by <name> (pid <n>)` when a process works in the repository; `in use by <name> (pid <n>)` when a process runs a program from the folder or has a file open in it; for `.venv`/`venv`, `a virtual environment can be in use from outside the project; last changed ...` (never preselected, `rebuildable` false). Otherwise preselected when unchanged for `build_age_days`. `unavailable` (`git not installed`) without a trusted git. In a Cargo `target` changed more recently, each profile folder unchanged for `build_age_days` is an item of its own and preselected; `incremental`, `deps`, `build` and `examples` of the others are listed, not preselected. |
 | `agent-history` | one item per old session, or per leftover folder of one | `trash` | Runs unnamed only when `categories_on` lists it. Claude Code (`~/.claude` and other `~/.claude*` folders: sessions, file history, debug logs) and Codex (`sessions`), unchanged for `history_age_days`. Settings, memory and sign-ins are never listed. |
 
@@ -1144,9 +1148,10 @@ with these envelope `errors`:
 
 ## `clean`
 
-`crumbs clean [<category>...] [-i] [--exclude <pattern>]... [--dry-run] [--yes] [--permanent] [--force] [--json] [--user | --system]` prints the same `{ plans, report }` shape as `uninstall`, with `command` `clean`; it always has exactly one plan, with `app_id` null, or none at all when there is nothing to do. `--json` needs `--yes` or `--dry-run`, as for `uninstall`.
+`crumbs clean [<category>...] [-i] [--item <path or label>] [--exclude <pattern>]... [--dry-run] [--yes] [--permanent] [--force] [--json] [--user | --system]` prints the same `{ plans, report }` shape as `uninstall`, with `command` `clean`; it always has exactly one plan, with `app_id` null, or none at all when there is nothing to do. `--json` needs `--yes` or `--dry-run`, as for `uninstall`.
 
 - Without `--system`, `clean` cleans the user categories. With `--system` it cleans the system categories instead; naming a system category implies it, so `crumbs clean journal` works.
+- `--item` cleans one item of the one category named: by its `path`, or, for an item whose `path` is null, by its `label`. One that is not there exits 2.
 - `--exclude <pattern>` leaves out what the pattern matches, as `exclude` in the config; a pattern that does not start with `/` or `~/` exits 2 with `--exclude '<pattern>' must start with / or ~/`.
 - `--user --system`, or a named category of the other kind, exits 2 with the same message as `scan` (`use either --user or --system`, `category 'cache' is a user category and cannot be used with --system`) and an error envelope whose `data` is `{ "plans": [], "report": null }`.
 - System items become `privileged-command` actions, or (`coredumps`) `delete` actions with `scope` `system`; `package-remove` is planned only by `uninstall`. They run in the one privileged batch described under Plan, so a run asks once. A system `clean` also records `kind` `clean` in the history.
@@ -1443,7 +1448,7 @@ The history entry that running the Flatpak command leaves (see `history`):
 | `keys` | array | `{ "key", "kind" }` for each key `config` can change, with `min` (the smallest value it takes) for `days` and `count` (`low_space_percent` takes at most 90). `kind` is `paths`, `categories`, `days`, `count` (both whole numbers) or `size` (digits and an optional `K`, `M`, `G` or `T`, above 0). |
 | `changed` | boolean | Present on `set`, `add`, `remove` and `reset`: whether the file changed. Adding an entry that is already there, or removing one that is not, changes nothing. |
 
-The keys are `protect`, `exclude`, `appimage_dirs`, `project_dirs` (paths; each entry starts with `/` or `~/`), `categories_off`, `categories_on` (categories), `temp_age_days`, `log_age_days`, `build_age_days`, `history_age_days` (days), `low_space_percent`, `snapshots_keep`, `pkg_cache_keep` (count) and `journal_max` (size). `set` takes a number or size key, `add` and `remove` a list key, `reset` any key or `all`. A value that loading the file would drop or replace with a warning is refused with exit 1 and the error envelope (`config change: ...`); nothing is written then. Keys crumbs does not know are kept; comments in the file are not.
+The keys are `protect`, `exclude`, `appimage_dirs`, `project_dirs` (paths; each entry starts with `/` or `~/`), `categories_off`, `categories_on` (categories), `temp_age_days`, `log_age_days`, `build_age_days`, `history_age_days`, `upkeep_trash_days`, `upkeep_cache_days` (days), `low_space_percent`, `snapshots_keep`, `pkg_cache_keep` (count) and `journal_max` (size). `set` takes a number or size key, `add` and `remove` a list key, `reset` any key or `all`. A value that loading the file would drop or replace with a warning is refused with exit 1 and the error envelope (`config change: ...`); nothing is written then. Keys crumbs does not know are kept; comments in the file are not.
 
 ```json
 {
@@ -1512,6 +1517,48 @@ The keys are `protect`, `exclude`, `appimage_dirs`, `project_dirs` (paths; each 
 ## `watch`
 
 `crumbs watch --status --json` says whether the low-space warning is on, and `crumbs watch --enable --json` and `--disable --json` switch it. `data`: `enabled` (boolean). A failure to switch is exit 1 with the error envelope. Plain `crumbs watch`, which the user service runs, has no JSON output.
+
+## `map`
+
+`crumbs map [<folder>] [--json]` says which folders take the space, and which grew. The folder defaults to the home folder; one that is not a folder is refused with exit 2 and the error envelope. It stays on the drives it starts on, follows no links, and changes nothing but its own record of sizes in `~/.local/state/crumbs/folders`. `data`:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `root` | string | The folder looked at. |
+| `folders` | array | Every folder of `min` bytes or more at any depth, largest first, the root included: `path`, `size` (everything in it), `files` (the part right in it, not in a folder below) and `before` (its size in the earlier record: 0 when it was not there or tiny, null without a record). |
+| `min` | number | Bytes: the smallest folder listed. |
+| `since` | string or null | When the earlier record was made: the newest that is a week old, else the oldest that is at least 20 hours old. |
+| `grew` | array of string | The paths of the folders that grew most since then, each the innermost one that explains the growth. |
+| `unread` | number | Folders that could not be read. |
+
+## `dupes`
+
+`crumbs dupes [--min <size>] [--limit N] [--json]` lists files with the same content, found by comparing all of it. Read-only. It leaves out hidden files and folders, and copies that all share their storage already. `data`: `min`, `found` (how many groups, whatever `--limit` says), `share_saves` and `extra` (of all groups together) and `groups`, an array of:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `len` | number | Bytes that each copy holds. |
+| `can_share` | boolean | Whether `--share` can store it once: at least two copies are on one Btrfs or XFS filesystem and do not share storage yet. |
+| `share_saves` | number | Bytes that frees, with every copy kept. |
+| `extra` | number | Bytes that keeping only one copy frees. |
+| `size_uncompressed` | boolean | Present only when `true`: the sizes are from before Btrfs compression, so less can come free. |
+| `copies` | array | `path`, `size` (what removing it frees), `drive` (mount point), `changed_days`, `shares` (another copy already uses the same storage), `can_trash`, and `why` when `can_trash` is false. |
+
+- `crumbs dupes --share <path> --json` stores the group of that file once, and `--share-all` every group. The kernel compares the bytes itself and refuses when they differ, so no file changes. `data`: `groups` (as above) and `report`, an array with one entry per group: `batch`, `freed` and `results`, as an **ExecReport**, whose `action` is `{ "type": "share", "path", "with" }`. Exit 3 when a copy could not be shared.
+- `crumbs dupes --trash <path> <keep> --yes --json` moves one copy to the trash, after comparing it with the copy that stays. `data` is that of `clean`. A copy with `can_trash` false, or one that is no longer the same, is refused with exit 1 and the error envelope.
+
+## `upkeep`
+
+`crumbs upkeep` removes what has been in the trash for `upkeep_trash_days` and caches (`cache`, `thumbnails`, `browser-cache`, `app-cache`) that nothing changed or opened for `upkeep_cache_days`. On a drive mounted with `noatime` nothing records opening, so caches there are left alone, and `errors` says so. Without an option it only shows what that is; `--run` does it, and records the folder sizes `map` compares with. `data` is that of `clean`.
+
+`crumbs upkeep --status --json` says whether it runs once a day by itself (off until switched on), and `--enable` and `--disable` switch that. `data`:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `enabled` | boolean | Whether the user timer `crumbs-upkeep.timer` is on. |
+| `trash_days`, `cache_days` | number | The two config keys. |
+| `tracks_use` | boolean | Whether the drive with your caches records when a file is opened. When false, upkeep leaves caches alone. |
+| `last` | object or null | The last run that removed something: `time` and `freed` (bytes). |
 
 ## MCP tools (`crumbs mcp`)
 

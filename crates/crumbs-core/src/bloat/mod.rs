@@ -14,9 +14,11 @@ mod containers;
 mod dev;
 mod flatpak;
 mod logs;
+mod models;
 #[cfg(test)]
 #[path = "tests/mod.rs"]
 mod scanner_tests;
+mod steam;
 mod system;
 pub(crate) mod temp;
 mod trash;
@@ -55,6 +57,9 @@ pub enum Category {
     AurBuild,
     AppCache,
     Containers,
+    AiModels,
+    GameCache,
+    GameData,
     BuildOutput,
     AgentHistory,
     PkgCache,
@@ -67,7 +72,7 @@ pub enum Category {
 }
 
 impl Category {
-    pub const ALL: [Category; 21] = [
+    pub const ALL: [Category; 24] = [
         Category::Cache,
         Category::Thumbnails,
         Category::Trash,
@@ -80,6 +85,9 @@ impl Category {
         Category::AurBuild,
         Category::AppCache,
         Category::Containers,
+        Category::AiModels,
+        Category::GameCache,
+        Category::GameData,
         Category::BuildOutput,
         Category::AgentHistory,
         Category::PkgCache,
@@ -105,6 +113,9 @@ impl Category {
             Category::AurBuild => "aur-build",
             Category::AppCache => "app-cache",
             Category::Containers => "containers",
+            Category::AiModels => "ai-models",
+            Category::GameCache => "game-cache",
+            Category::GameData => "game-data",
             Category::BuildOutput => "build-output",
             Category::AgentHistory => "agent-history",
             Category::PkgCache => "pkg-cache",
@@ -117,7 +128,7 @@ impl Category {
         }
     }
 
-    /// Whether the category is a cache that rebuilds itself: cleaning it
+    /// Whether the category is a cache that is made or downloaded again: cleaning it
     /// deletes for good, since moving it to the trash would free nothing.
     pub fn deletes_for_good(self) -> bool {
         matches!(
@@ -127,6 +138,8 @@ impl Category {
                 | Category::BrowserCache
                 | Category::DevCache
                 | Category::AppCache
+                | Category::AiModels
+                | Category::GameCache
         )
     }
 
@@ -295,6 +308,9 @@ pub fn scanners() -> Vec<Box<dyn Scanner>> {
         Box::new(aur::AurBuildScanner),
         Box::new(app::AppCacheScanner),
         Box::new(containers::ContainersScanner),
+        Box::new(models::AiModelsScanner),
+        Box::new(steam::GameCacheScanner),
+        Box::new(steam::GameDataScanner),
         Box::new(build::BuildOutputScanner),
         Box::new(agents::AgentHistoryScanner),
         Box::new(system::PkgCacheScanner),

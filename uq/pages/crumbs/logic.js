@@ -5,8 +5,8 @@
 // wrong type becomes an empty or "couldn't read" result, lists are capped and strings are cut.
 
 // Caches rebuild themselves, so cleaning them deletes for good: the trash would free nothing.
-var USER_TRASH = ["appimage-old", "logs", "build-output", "agent-history"];
-var USER_FOR_GOOD = ["cache", "thumbnails", "browser-cache", "dev-cache", "app-cache", "trash", "temp", "aur-build", "containers", "flatpak-unused"];
+var USER_TRASH = ["appimage-old", "logs", "build-output", "agent-history", "game-data"];
+var USER_FOR_GOOD = ["cache", "thumbnails", "browser-cache", "dev-cache", "app-cache", "trash", "temp", "aur-build", "containers", "flatpak-unused", "ai-models", "game-cache"];
 var SYSTEM = ["pkg-cache", "orphan-pkgs", "journal", "coredumps", "system-temp", "flatpak-unused-system", "snapshots"];
 /// System categories that a plain system cleanup skips: they run only when named.
 var OPT_IN_SYSTEM = ["orphan-pkgs", "flatpak-unused-system", "snapshots"];
@@ -33,7 +33,10 @@ var LABELS = {
     "logs": "Old log files",
     "aur-build": "Package build folders",
     "app-cache": "Caches of web-based apps",
-    "containers": "Unused container images and volumes",
+    "containers": "Unused containers and images",
+    "ai-models": "Old AI model versions",
+    "game-cache": "Game shader caches",
+    "game-data": "Folders of removed games",
     "build-output": "Build folders in your projects",
     "agent-history": "Old AI coding chats",
     "pkg-cache": "Downloaded package files",
@@ -55,9 +58,10 @@ var SOURCES = {
     "unmanaged": "Installed by hand"
 };
 
+var PATH_PATTERN = "^/[^\\x00-\\x1f\\x7f]+$";
 var APP_PATTERN = "^(pacman|dpkg|rpm|snap|flatpak|appimage|unmanaged):[^\\x00-\\x1f\\x7f]{1,400}$";
 /// The keys `crumbs config` changes (crumbs-core config::edit::KEYS), split by kind.
-var NUMBER_KEYS = ["temp_age_days", "log_age_days", "build_age_days", "history_age_days", "low_space_percent", "snapshots_keep", "pkg_cache_keep", "journal_max"];
+var NUMBER_KEYS = ["temp_age_days", "log_age_days", "build_age_days", "history_age_days", "upkeep_trash_days", "upkeep_cache_days", "low_space_percent", "snapshots_keep", "pkg_cache_keep", "journal_max"];
 var LIST_KEYS = ["protect", "exclude", "appimage_dirs", "project_dirs", "categories_off", "categories_on"];
 /// A path or pattern (from / or ~/), or a category name.
 var LIST_ENTRY = "^(~|~/[^\\x00-\\x1f\\x7f]*|/[^\\x00-\\x1f\\x7f]*|[a-z][a-z-]{0,39})$";
@@ -72,12 +76,19 @@ var PATTERNS = {
     "config-reset-all": {},
     "watch-on": {},
     "watch-off": {},
+    "upkeep-on": {},
+    "upkeep-off": {},
+    "map": { "path": "^(~|/[^\\x00-\\x1f\\x7f]*)$" },
+    "dupes-share": { "path": PATH_PATTERN },
+    "dupes-share-all": {},
+    "dupes-trash": { "path": PATH_PATTERN, "keep": PATH_PATTERN },
+    "item-by-label": { "label": "^[a-z0-9][A-Za-z0-9 ._:-]{0,300}$", "category": "^(containers)$" },
     "big": { "unused": "^(0|30|180|365)$" },
-    "big-trash": { "path": "^/[^\\x00-\\x1f\\x7f]+$" },
+    "big-trash": { "path": PATH_PATTERN },
     "clean-system": { "category": "^(" + SYSTEM.join("|") + ")$" },
-    "item-trash": { "path": "^/[^\\x00-\\x1f\\x7f]+$", "category": "^(" + USER_TRASH.join("|") + ")$" },
-    "item-for-good": { "path": "^/[^\\x00-\\x1f\\x7f]+$", "category": "^(" + USER_FOR_GOOD.join("|") + ")$" },
-    "orphan-trash": { "path": "^/[^\\x00-\\x1f\\x7f]+$" },
+    "item-trash": { "path": PATH_PATTERN, "category": "^(" + USER_TRASH.join("|") + ")$" },
+    "item-for-good": { "path": PATH_PATTERN, "category": "^(" + USER_FOR_GOOD.join("|") + ")$" },
+    "orphan-trash": { "path": PATH_PATTERN },
     "orphan-delete-system": { "path": "^/opt/[^/\\x00-\\x1f\\x7f]+$" },
     "restore": { "batch": "^[0-9]{1,20}$" },
     "uninstall": { "app": APP_PATTERN },

@@ -52,6 +52,10 @@ function batchTitle(label) {
         return "Cleanup";
     if (label === "orphans")
         return "Leftovers moved to the trash";
+    if (label === "dupes")
+        return "Duplicates";
+    if (label === "upkeep")
+        return "Automatic cleanup";
     if (label === "restore")
         return "Put back";
     return "Removed " + clip(appName(label));

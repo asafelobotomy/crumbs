@@ -6,7 +6,7 @@ id = "crumbs"
 name = "Storage and cleanup"
 icon = "user-trash-full"
 qml = "Page.qml"
-keywords = ["crumbs", "disk", "space", "cache", "cleanup", "leftovers", "uninstall", "trash"]
+keywords = ["crumbs", "disk", "space", "cache", "duplicates", "folders", "cleanup", "leftovers", "uninstall", "trash"]
 
 [requires]
 bins = ["crumbs"]
@@ -20,6 +20,21 @@ keywords = ["disk", "storage", "cache", "clean", "free"]
 id = "big-files"
 label = "Big files"
 keywords = ["large", "biggest", "files", "disk", "unused", "old"]
+
+[[setting]]
+id = "folders"
+label = "Where the space is"
+keywords = ["folders", "map", "tree", "size", "grew", "growing", "disk", "usage"]
+
+[[setting]]
+id = "duplicates"
+label = "Files you have twice"
+keywords = ["duplicates", "copies", "same", "identical", "double"]
+
+[[setting]]
+id = "upkeep"
+label = "Clean up by itself"
+keywords = ["automatic", "schedule", "daily", "trash", "cache", "upkeep"]
 
 [[setting]]
 id = "system-space"
@@ -71,6 +86,21 @@ argv = ["/usr/bin/crumbs", "big", "--min", "100000000", "--limit", "100", "--jso
 output = "json"
 timeout_ms = 180000
 args = [{ name = "unused", pattern = '^(0|30|180|365)$' }]
+
+# Every big folder below one, in a single answer. `~` is the home folder.
+[[command]]
+id = "map"
+argv = ["/usr/bin/crumbs", "map", "--json"]
+output = "json"
+timeout_ms = 600000
+args = [{ name = "path", pattern = '^(~|/[^\x00-\x1f\x7f]*)$' }]
+
+# Reads every file that could be a copy, so it runs only when asked.
+[[command]]
+id = "dupes"
+argv = ["/usr/bin/crumbs", "dupes", "--limit", "100", "--json"]
+output = "json"
+timeout_ms = 600000
 
 [[command]]
 id = "scan-system"
@@ -145,7 +175,7 @@ id = "config-set"
 argv = ["/usr/bin/crumbs", "config", "set", "--json"]
 output = "json"
 timeout_ms = 30000
-args = [{ name = "key", pattern = '^(temp_age_days|log_age_days|build_age_days|history_age_days|low_space_percent|snapshots_keep|pkg_cache_keep|journal_max)$' }, { name = "value", pattern = '^[0-9]{1,15}[KMGT]?$' }]
+args = [{ name = "key", pattern = '^(temp_age_days|log_age_days|build_age_days|history_age_days|upkeep_trash_days|upkeep_cache_days|low_space_percent|snapshots_keep|pkg_cache_keep|journal_max)$' }, { name = "value", pattern = '^[0-9]{1,15}[KMGT]?$' }]
 
 [[command]]
 id = "config-add"
@@ -166,7 +196,7 @@ id = "config-reset"
 argv = ["/usr/bin/crumbs", "config", "reset", "--json"]
 output = "json"
 timeout_ms = 30000
-args = [{ name = "key", pattern = '^(temp_age_days|log_age_days|build_age_days|history_age_days|low_space_percent|snapshots_keep|pkg_cache_keep|journal_max|protect|exclude|appimage_dirs|project_dirs|categories_off|categories_on)$' }]
+args = [{ name = "key", pattern = '^(temp_age_days|log_age_days|build_age_days|history_age_days|upkeep_trash_days|upkeep_cache_days|low_space_percent|snapshots_keep|pkg_cache_keep|journal_max|protect|exclude|appimage_dirs|project_dirs|categories_off|categories_on)$' }]
 
 [[command]]
 id = "config-reset-all"
@@ -194,6 +224,26 @@ argv = ["/usr/bin/crumbs", "watch", "--disable", "--json"]
 output = "json"
 timeout_ms = 30000
 
+# Upkeep: a daily user timer of crumBS, off until it is switched on here.
+[[command]]
+id = "upkeep-status"
+argv = ["/usr/bin/crumbs", "upkeep", "--status", "--json"]
+output = "json"
+timeout_ms = 10000
+
+[[command]]
+id = "upkeep-on"
+argv = ["/usr/bin/crumbs", "upkeep", "--enable", "--json"]
+output = "json"
+timeout_ms = 30000
+confirm = "Let crumBS clean up once a day without asking? Old trash and unused caches are deleted for good."
+
+[[command]]
+id = "upkeep-off"
+argv = ["/usr/bin/crumbs", "upkeep", "--disable", "--json"]
+output = "json"
+timeout_ms = 30000
+
 # Writes. Each one asks first (confirm), is named by a category, a path, a batch or an app id
 # that crumbs itself printed, and always answers with a full JSON envelope, whatever the exit
 # code. The page never forces anything: no flag that overrides crumbs' own refusals is in any
@@ -203,7 +253,7 @@ id = "clean"
 argv = ["/usr/bin/crumbs", "clean", "--yes", "--json"]
 output = "json"
 timeout_ms = 600000
-args = [{ name = "category", pattern = '^(appimage-old|logs|build-output|agent-history)$' }]
+args = [{ name = "category", pattern = '^(appimage-old|logs|build-output|agent-history|game-data)$' }]
 confirm = "Clean up %s? Items go to the trash, and crumBS can put them back."
 
 [[command]]
@@ -211,7 +261,7 @@ id = "clean-for-good"
 argv = ["/usr/bin/crumbs", "clean", "--yes", "--json"]
 output = "json"
 timeout_ms = 600000
-args = [{ name = "category", pattern = '^(cache|thumbnails|browser-cache|dev-cache|app-cache|trash|temp|aur-build|containers|flatpak-unused)$' }]
+args = [{ name = "category", pattern = '^(cache|thumbnails|browser-cache|dev-cache|app-cache|trash|temp|aur-build|containers|flatpak-unused|ai-models|game-cache)$' }]
 confirm = "Clean up %s? This deletes them for good."
 
 [[command]]
@@ -222,13 +272,14 @@ timeout_ms = 600000
 args = [{ name = "category", pattern = '^(pkg-cache|orphan-pkgs|journal|coredumps|system-temp|flatpak-unused-system|snapshots)$' }]
 confirm = "Clean up %s for the whole system? This needs your password and can't be undone."
 
-# One item of a category: `--item` takes its path, then its category.
+# One item of a category: `--item` takes its path (a container has only its label), then its
+# category.
 [[command]]
 id = "item-trash"
 argv = ["/usr/bin/crumbs", "clean", "--yes", "--json", "--item"]
 output = "json"
 timeout_ms = 600000
-args = [{ name = "path", pattern = '^/[^\x00-\x1f\x7f]+$' }, { name = "category", pattern = '^(appimage-old|logs|build-output|agent-history)$' }]
+args = [{ name = "path", pattern = '^/[^\x00-\x1f\x7f]+$' }, { name = "category", pattern = '^(appimage-old|logs|build-output|agent-history|game-data)$' }]
 confirm = "Move %s to the trash?"
 
 [[command]]
@@ -236,8 +287,41 @@ id = "item-for-good"
 argv = ["/usr/bin/crumbs", "clean", "--yes", "--json", "--item"]
 output = "json"
 timeout_ms = 600000
-args = [{ name = "path", pattern = '^/[^\x00-\x1f\x7f]+$' }, { name = "category", pattern = '^(cache|thumbnails|browser-cache|dev-cache|app-cache|trash|temp|aur-build|containers|flatpak-unused)$' }]
+args = [{ name = "path", pattern = '^/[^\x00-\x1f\x7f]+$' }, { name = "category", pattern = '^(cache|thumbnails|browser-cache|dev-cache|app-cache|trash|temp|aur-build|containers|flatpak-unused|ai-models|game-cache)$' }]
 confirm = "Delete %s for good?"
+
+[[command]]
+id = "item-by-label"
+argv = ["/usr/bin/crumbs", "clean", "--yes", "--json", "--item"]
+output = "json"
+timeout_ms = 600000
+args = [{ name = "label", pattern = '^[a-z0-9][A-Za-z0-9 ._:-]{0,300}$' }, { name = "category", pattern = '^(containers)$' }]
+confirm = "Remove the %s for good?"
+
+# Every copy stays; the drive stores the content once.
+[[command]]
+id = "dupes-share"
+argv = ["/usr/bin/crumbs", "dupes", "--yes", "--json", "--share"]
+output = "json"
+timeout_ms = 600000
+args = [{ name = "path", pattern = '^/[^\x00-\x1f\x7f]+$' }]
+confirm = "Store the copies of %s once? Every copy stays where it is."
+
+[[command]]
+id = "dupes-share-all"
+argv = ["/usr/bin/crumbs", "dupes", "--share-all", "--yes", "--json"]
+output = "json"
+timeout_ms = 600000
+confirm = "Store all your duplicates once? Every file stays where it is."
+
+# `--trash` takes the copy that goes, then one that stays; crumbs compares the two first.
+[[command]]
+id = "dupes-trash"
+argv = ["/usr/bin/crumbs", "dupes", "--yes", "--json", "--trash"]
+output = "json"
+timeout_ms = 600000
+args = [{ name = "path", pattern = '^/[^\x00-\x1f\x7f]+$' }, { name = "keep", pattern = '^/[^\x00-\x1f\x7f]+$' }]
+confirm = "Move the copy %s to the trash? Another copy stays."
 
 [[command]]
 id = "big-trash"

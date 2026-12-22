@@ -1,7 +1,7 @@
 //! Sequential disk-usage measurement (allocated size, `st_blocks * 512`).
 
 mod btrfs;
-mod shared;
+pub(crate) mod shared;
 
 use std::collections::HashSet;
 use std::fs;

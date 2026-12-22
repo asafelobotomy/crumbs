@@ -15,7 +15,7 @@ use crate::env::Env;
 use crate::error::CoreError;
 
 /// The keys `config` can change, and what kind of value each takes.
-pub const KEYS: [(&str, KeyKind); 14] = [
+pub const KEYS: [(&str, KeyKind); 16] = [
     ("protect", KeyKind::Paths),
     ("exclude", KeyKind::Paths),
     ("appimage_dirs", KeyKind::Paths),
@@ -26,6 +26,8 @@ pub const KEYS: [(&str, KeyKind); 14] = [
     ("log_age_days", KeyKind::Days),
     ("build_age_days", KeyKind::Days),
     ("history_age_days", KeyKind::Days),
+    ("upkeep_trash_days", KeyKind::Days),
+    ("upkeep_cache_days", KeyKind::Days),
     ("low_space_percent", KeyKind::Count),
     ("snapshots_keep", KeyKind::Count),
     ("pkg_cache_keep", KeyKind::Count),

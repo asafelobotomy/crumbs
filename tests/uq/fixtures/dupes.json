@@ -1,0 +1,95 @@
+{
+ "schema_version": 1,
+ "command": "dupes",
+ "data": {
+  "groups": [
+   {
+    "len": 5900000000,
+    "can_share": true,
+    "share_saves": 5900000000,
+    "extra": 5900000000,
+    "copies": [
+     {
+      "path": "/home/user/Downloads/archlinux-2026.12.01-x86_64.iso",
+      "size": 5900000000,
+      "drive": "/",
+      "changed_days": 40,
+      "shares": false,
+      "can_trash": true
+     },
+     {
+      "path": "/home/user/VMs/iso/archlinux-2026.12.01-x86_64.iso",
+      "size": 5900000000,
+      "drive": "/",
+      "changed_days": 40,
+      "shares": false,
+      "can_trash": true
+     }
+    ]
+   },
+   {
+    "len": 1400000000,
+    "can_share": true,
+    "share_saves": 2800000000,
+    "extra": 2800000000,
+    "copies": [
+     {
+      "path": "/home/user/Videos/holiday.mkv",
+      "size": 1400000000,
+      "drive": "/",
+      "changed_days": 40,
+      "shares": false,
+      "can_trash": false,
+      "why": "in a folder crumBS never changes"
+     },
+     {
+      "path": "/home/user/old laptop/holiday (1).mkv",
+      "size": 1400000000,
+      "drive": "/",
+      "changed_days": 40,
+      "shares": false,
+      "can_trash": true
+     },
+     {
+      "path": "/home/user/old laptop/holiday.mkv",
+      "size": 1400000000,
+      "drive": "/",
+      "changed_days": 40,
+      "shares": false,
+      "can_trash": true
+     }
+    ]
+   },
+   {
+    "len": 300000000,
+    "can_share": false,
+    "share_saves": 0,
+    "extra": 300000000,
+    "copies": [
+     {
+      "path": "/mnt/usb/set.zip",
+      "size": 300000000,
+      "drive": "/",
+      "changed_days": 40,
+      "shares": false,
+      "can_trash": false,
+      "why": "outside your home folder, so crumBS leaves it to you"
+     },
+     {
+      "path": "/home/user/Downloads/set.zip",
+      "size": 300000000,
+      "drive": "/",
+      "changed_days": 40,
+      "shares": false,
+      "can_trash": true
+     }
+    ]
+   }
+  ],
+  "found": 3,
+  "share_saves": 8700000000,
+  "extra": 9000000000,
+  "min": 1048576
+ },
+ "errors": []
+}

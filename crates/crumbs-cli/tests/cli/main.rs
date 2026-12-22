@@ -359,6 +359,7 @@ mod named_system;
 mod preview_source;
 mod restore_dry;
 mod scan_clean;
+mod storage_tools;
 mod uninstall;
 mod uninstall_2;
 mod uninstall_history;

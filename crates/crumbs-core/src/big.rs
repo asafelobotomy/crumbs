@@ -82,12 +82,15 @@ pub struct BigReport {
     pub min: u64,
 }
 
-struct Found {
-    path: PathBuf,
-    bytes: u64,
-    changed: SystemTime,
-    used: SystemTime,
-    drive: PathBuf,
+/// A file a search found.
+pub(crate) struct Found {
+    pub(crate) path: PathBuf,
+    pub(crate) bytes: u64,
+    /// How much it holds, as `ls` says it.
+    pub(crate) len: u64,
+    pub(crate) changed: SystemTime,
+    pub(crate) used: SystemTime,
+    pub(crate) drive: PathBuf,
 }
 
 fn kind(path: &Path) -> &'static str {
@@ -129,7 +132,7 @@ fn at(secs: i64) -> SystemTime {
 }
 
 /// Why the file cannot go to the trash through crumbs, or `None`.
-fn refusal(env: &Env, cfg: &Config, path: &Path) -> Option<&'static str> {
+pub(crate) fn refusal(env: &Env, cfg: &Config, path: &Path) -> Option<&'static str> {
     let home = env.unsys(&env.home);
     let hidden = path
         .strip_prefix(&home)
@@ -145,10 +148,21 @@ fn refusal(env: &Env, cfg: &Config, path: &Path) -> Option<&'static str> {
     }
 }
 
+/// What a search takes.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct Wanted {
+    /// The smallest space on disk.
+    pub(crate) min: u64,
+    /// Only files that hold exactly this much.
+    pub(crate) len: Option<u64>,
+    /// Leave hidden folders and files out: apps keep those.
+    pub(crate) visible: bool,
+}
+
 struct Search<'a> {
     env: &'a Env,
     cfg: &'a Config,
-    min: u64,
+    wanted: Wanted,
     /// Real folders left out: caches, trashes and app stores in home.
     skip: Vec<PathBuf>,
     /// `(device, inode)` of files with several names, so each counts once.
@@ -164,6 +178,9 @@ impl Search<'_> {
         let mut below = Vec::new();
         for e in entries.flatten() {
             let Ok(kind) = e.file_type() else { continue };
+            if self.wanted.visible && e.file_name().as_encoded_bytes().starts_with(b".") {
+                continue;
+            }
             if kind.is_dir() {
                 let name = e.file_name();
                 let name = name.to_string_lossy();
@@ -178,7 +195,8 @@ impl Search<'_> {
             } else if kind.is_file()
                 && let Ok(m) = e.metadata()
                 && let bytes = m.blocks().saturating_mul(512)
-                && bytes >= self.min
+                && bytes >= self.wanted.min
+                && self.wanted.len.is_none_or(|len| m.len() == len)
             {
                 if m.nlink() > 1
                     && !self
@@ -201,6 +219,7 @@ impl Search<'_> {
                 }
                 out.push(Found {
                     bytes,
+                    len: m.len(),
                     changed: at(m.mtime()),
                     used: at(m.mtime().max(m.atime())),
                     drive: drive.to_path_buf(),
@@ -227,7 +246,7 @@ impl Search<'_> {
 
 /// What removing the file gives back. One with another name (a hard link)
 /// keeps its space until that goes too, so all of it counts as shared.
-fn usage_of(env: &Env, path: &Path) -> DiskUsage {
+pub(crate) fn usage_of(env: &Env, path: &Path) -> DiskUsage {
     let mut usage = disk_usage(env, path);
     if fs::symlink_metadata(env.sys_path(path)).is_ok_and(|m| m.nlink() > 1) {
         usage.shared = usage.shared.saturating_add(usage.bytes);
@@ -236,10 +255,9 @@ fn usage_of(env: &Env, path: &Path) -> DiskUsage {
     usage
 }
 
-/// The biggest files, biggest first by the space each file takes, whether
-/// or not a snapshot or copy holds it too.
-pub fn big_files(env: &Env, cfg: &Config, now: SystemTime, opts: &Options) -> BigReport {
-    let min = if opts.min == 0 { DEFAULT_MIN } else { opts.min };
+/// The files in the home folder and on the other drives that fit `wanted`,
+/// in no order.
+pub(crate) fn search(env: &Env, cfg: &Config, wanted: Wanted) -> Vec<Found> {
     let mut skip = vec![
         env.cache_home.clone(),
         env.data_home.join("Trash"),
@@ -286,7 +304,7 @@ pub fn big_files(env: &Env, cfg: &Config, now: SystemTime, opts: &Options) -> Bi
     let search = Search {
         env,
         cfg,
-        min,
+        wanted,
         skip,
         seen: Mutex::default(),
     };
@@ -297,6 +315,18 @@ pub fn big_files(env: &Env, cfg: &Config, now: SystemTime, opts: &Options) -> Bi
         // btrfs subvolumes of the drive have device numbers of their own.
         found.extend(search.walk(&real, mount, None, DEPTH));
     }
+    found
+}
+
+/// The biggest files, biggest first by the space each file takes, whether
+/// or not a snapshot or copy holds it too.
+pub fn big_files(env: &Env, cfg: &Config, now: SystemTime, opts: &Options) -> BigReport {
+    let min = if opts.min == 0 { DEFAULT_MIN } else { opts.min };
+    let wanted = Wanted {
+        min,
+        ..Wanted::default()
+    };
+    let mut found = search(env, cfg, wanted);
     found.retain(|f| days(now, f.used) >= opts.unused_days);
     found.sort_by(|a, b| b.bytes.cmp(&a.bytes).then_with(|| a.path.cmp(&b.path)));
     found.dedup_by(|a, b| a.path == b.path);

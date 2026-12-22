@@ -15,6 +15,8 @@ var KEY_TEXT = {
     "log_age_days": { label: "Log files count as old after", icon: "text-x-log", unit: "days", one: "day", min: 1, max: 3650 },
     "build_age_days": { label: "Build folders count as old after", icon: "run-build", unit: "days", one: "day", min: 1, max: 3650 },
     "history_age_days": { label: "AI coding chats count as old after", icon: "chronometer", unit: "days", one: "day", min: 1, max: 3650 },
+    "upkeep_trash_days": { label: "Empty trash older than", icon: "user-trash", unit: "days", one: "day", min: 1, max: 3650 },
+    "upkeep_cache_days": { label: "Clear caches unused for", icon: "folder-temp", unit: "days", one: "day", min: 1, max: 3650 },
     "low_space_percent": { label: "Almost full means less than", icon: "drive-harddisk", unit: "% free", one: "% free", min: 1, max: 90 },
     "snapshots_keep": { label: "System snapshots to keep", icon: "document-open-recent", unit: "", one: "", min: 1, max: 1000 },
     "pkg_cache_keep": { label: "Versions of each package to keep", icon: "package-x-generic", unit: "", one: "", min: 0, max: 100 },
@@ -38,7 +40,10 @@ var KIND_TEXT = {
     "logs": { icon: "text-x-log", help: "Log files your apps have not touched for a while." },
     "aur-build": { icon: "package-x-generic", help: "What building packages leaves behind." },
     "app-cache": { icon: "applications-internet", help: "Caches of apps built on a browser, like Discord, VS Code and Claude. Your settings stay." },
-    "containers": { icon: "folder-image", help: "Podman and Docker images and volumes nothing uses. Volumes are never picked for you." },
+    "containers": { icon: "folder-image", help: "Podman and Docker images, stopped containers, volumes and the build cache. Only images nothing uses are picked for you." },
+    "ai-models": { icon: "applications-science", help: "Versions of Hugging Face models a newer one replaced, and downloads that never finished. Current models stay." },
+    "game-cache": { icon: "applications-games", help: "What Steam prepares so games run smoothly. Only those of removed games are picked for you." },
+    "game-data": { icon: "input-gaming", help: "The Windows folder Steam keeps for each game you removed. It can hold saved games, so none is picked for you." },
     "build-output": { icon: "run-build", help: "What builds leave in your projects. The next build makes it again, which can take a while." },
     "agent-history": { icon: "dialog-messages", help: "Sessions of Claude Code and Codex you have not used for a while. Settings, memory and sign-ins stay." },
     "pkg-cache": { icon: "package-x-generic", help: "Downloaded packages, except the newest versions of each." },
@@ -53,8 +58,9 @@ var KIND_TEXT = {
 var OFF_BY_DEFAULT = ["dev-cache", "build-output", "agent-history"];
 /// These run only when `categories_on` names them.
 var ONLY_WHEN_ON = ["build-output", "agent-history"];
-/// The number that sits with its own switch, not among the ages and limits.
-var LIMIT_KEYS = NUMBER_KEYS.filter(k => k !== "low_space_percent");
+/// The numbers that sit with their own switch, not among the ages and limits.
+var UPKEEP_KEYS = ["upkeep_trash_days", "upkeep_cache_days"];
+var LIMIT_KEYS = NUMBER_KEYS.filter(k => k !== "low_space_percent" && UPKEEP_KEYS.indexOf(k) < 0);
 
 function kindIcon(category) {
     return KIND_TEXT[category] ? KIND_TEXT[category].icon : "folder";

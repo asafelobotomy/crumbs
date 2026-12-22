@@ -16,6 +16,7 @@ use crumbs_core::watch::Watch;
 use serde_json::json;
 
 use super::act::Out;
+use super::context::unit;
 use crate::output::{fmt_size, print_json_entries};
 
 const UNIT: &str = "crumbs-watch.service";
@@ -119,26 +120,11 @@ fn warn(env: &Env, drive: &Drive) {
 
 /// Turns the user service on or off, or says which it is.
 fn service(env: &Env, args: &WatchArgs, out: Out) -> anyhow::Result<ExitCode> {
-    let Some(systemctl) = resolve_trusted(env, "systemctl") else {
-        return out.fail(1, "systemctl is not installed");
+    let want = (args.enable || args.disable).then_some(args.enable);
+    let on = match unit(env, UNIT, want) {
+        Ok(on) => on,
+        Err(why) => return out.fail(1, &why),
     };
-    let call = |words: &[&str]| {
-        Command::new(&systemctl)
-            .arg("--user")
-            .args(words)
-            .arg(UNIT)
-            .stdin(Stdio::null())
-            .output()
-    };
-    if args.enable || args.disable {
-        let done = call(&[if args.enable { "enable" } else { "disable" }, "--now"])?;
-        if !done.status.success() {
-            let said = String::from_utf8_lossy(&done.stderr);
-            let last = said.lines().last().unwrap_or("systemctl failed");
-            return out.fail(1, last);
-        }
-    }
-    let on = call(&["is-enabled", "--quiet"])?.status.success();
     if args.json {
         print_json_entries("watch", &json!({ "enabled": on }), &[])?;
     } else {

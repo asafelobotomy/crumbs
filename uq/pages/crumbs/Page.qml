@@ -1,7 +1,7 @@
 // Storage and cleanup: what crumBS finds, and what the person chooses to remove. Everything goes
 // through the crumbs command line (page.toml); logic.js reads its answers and words the result.
 // The page never forces a removal: crumBS's own refusals are shown as they are.
-// Laid out like Settings' own pages (uq_api = 2): five tabs of cards.
+// Laid out like Settings' own pages (uq_api = 2): tabs of cards.
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -224,8 +224,17 @@ SettingsPage {
         }
     }
 
+    FoldersTab {
+        host: page
+        drives: driveList.view.rows
+    }
+
     BigTab {
         id: big
+        host: page
+    }
+
+    DupesTab {
         host: page
     }
 

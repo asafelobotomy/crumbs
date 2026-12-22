@@ -33,7 +33,7 @@ pub struct BigArgs {
     pub act: ActFlags,
 }
 
-fn size(s: &str) -> Result<u64, String> {
+pub(super) fn size(s: &str) -> Result<u64, String> {
     journal_size_bytes(s)
         .filter(|b| *b > 0)
         .ok_or_else(|| "use digits and an optional K, M, G or T, such as 500M".into())

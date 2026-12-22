@@ -17,6 +17,17 @@ const VOLUMES: [&str; 6] = [
     "json",
 ];
 
+const DF: [&str; 4] = ["system", "df", "--format", "json"];
+const STOPPED: [&str; 7] = [
+    "ps",
+    "--all",
+    "--size",
+    "--filter",
+    "status=exited",
+    "--format",
+    "json",
+];
+
 fn out(status: i32, stdout: &str) -> CmdOutput {
     CmdOutput {
         status,
@@ -138,14 +149,80 @@ fn volume_names_are_checked() {
     let t = FixtureTree::new();
     t.write_exec("usr/bin/podman", b"#!/bin/sh\n");
     let volumes = r#"[{"Name":"-rf","Mountpoint":"/x"},{"Name":"ok_1.2-a","Mountpoint":"/y"}]"#;
-    let runner = FakeRunner::new().on("podman", &IMAGES, out(0, "[]")).on(
-        "podman",
-        &VOLUMES,
-        out(0, volumes),
-    );
+    let runner = FakeRunner::new()
+        .on("podman", &IMAGES, out(0, "[]"))
+        .on("podman", &STOPPED, out(0, "[]"))
+        .on("podman", &VOLUMES, out(0, volumes));
     let items = scan(&t, &runner).unwrap();
     let labels: Vec<_> = items.iter().map(|i| i.label.clone()).collect();
     assert_eq!(labels, ["podman volume ok_1.2-a"]);
     assert_eq!(items[0].size, None);
     let _ = PathBuf::new();
+}
+
+#[test]
+fn docker_build_cache_and_stopped_containers() {
+    let t = FixtureTree::new();
+    t.write_exec("usr/bin/docker", b"#!/bin/sh\n");
+    let df = concat!(
+        r#"{"Active":"1","Reclaimable":"1GB (50%)","Size":"2GB","TotalCount":"3","Type":"Images"}"#,
+        "\n",
+        r#"{"Active":"0","Reclaimable":"3.5GB","Size":"4GB","TotalCount":"9","Type":"Build Cache"}"#,
+        "\n"
+    );
+    let ps = concat!(
+        r#"{"ID":"0123456789ab","Image":"alpine","Names":"old_web","Labels":"a=b","Size":"12kB (virtual 8MB)","State":"exited"}"#,
+        "\n",
+        r#"{"ID":"1123456789ab","Image":"arch","Names":"box","Labels":"manager=distrobox,x=y","Size":"1GB (virtual 2GB)","State":"exited"}"#,
+        "\n",
+        r#"{"ID":"--all","Image":"arch","Names":"odd","Labels":"","Size":"1GB","State":"exited"}"#,
+        "\n",
+        r#"{"ID":"2123456789ab","Image":"arch","Names":"busy","Labels":"","Size":"1GB","State":"running"}"#,
+        "\n"
+    );
+    let runner = FakeRunner::new()
+        .on("docker", &IMAGES, out(0, ""))
+        .on("docker", &DF, out(0, df))
+        .on("docker", &STOPPED, out(0, ps))
+        .on("docker", &VOLUMES, out(0, ""));
+    let items = scan(&t, &runner).unwrap();
+    let labels: Vec<_> = items.iter().map(|i| i.label.as_str()).collect();
+    assert_eq!(
+        labels,
+        ["docker build cache", "stopped docker container old_web"]
+    );
+    assert!(items.iter().all(|i| !i.preselected));
+    assert_eq!(items[0].size, Some(3_500_000_000));
+    assert!(items[0].rebuildable && !items[1].rebuildable);
+    assert_eq!(items[1].size, Some(12_000));
+    let args = |i: usize| match &items[i].action {
+        ItemAction::Command { args, .. } => args.join(" "),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(args(0), "builder prune -af");
+    assert_eq!(args(1), "rm 0123456789ab");
+}
+
+#[test]
+fn podman_stopped_containers_but_never_a_toolbox() {
+    let t = FixtureTree::new();
+    t.write_exec("usr/bin/podman", b"#!/bin/sh\n");
+    let ps = r#"[
+        {"Id":"aabbccddeeff0011","Image":"docker.io/library/alpine:latest","Names":["job"],"Labels":null,"Size":{"rootFsSize":8000,"rwSize":42},"State":"exited"},
+        {"Id":"bbbbccddeeff0011","Image":"fedora","Names":["tb"],"Labels":{"com.github.containers.toolbox":"true"},"Size":{"rootFsSize":8000,"rwSize":42},"State":"exited"}
+    ]"#;
+    let runner = FakeRunner::new()
+        .on("podman", &IMAGES, out(0, "[]"))
+        .on("podman", &STOPPED, out(0, ps))
+        .on("podman", &VOLUMES, out(0, "[]"));
+    let items = scan(&t, &runner).unwrap();
+    assert_eq!(items.len(), 1, "{items:?}");
+    assert_eq!(items[0].label, "stopped podman container job");
+    assert_eq!(items[0].size, Some(42));
+    assert_eq!(
+        items[0].note.as_deref(),
+        Some(
+            "from docker.io/library/alpine:latest; files changed inside it go with it, volumes stay"
+        )
+    );
 }

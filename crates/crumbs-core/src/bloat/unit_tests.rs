@@ -18,6 +18,9 @@ fn category_round_trip_and_defaults() {
         "aur-build",
         "app-cache",
         "containers",
+        "ai-models",
+        "game-cache",
+        "game-data",
         "build-output",
         "agent-history",
         "pkg-cache",
@@ -28,7 +31,7 @@ fn category_round_trip_and_defaults() {
         "flatpak-unused-system",
         "snapshots",
     ];
-    assert_eq!(Category::ALL.len(), 21);
+    assert_eq!(Category::ALL.len(), 24);
     for (c, n) in Category::ALL.iter().zip(names) {
         assert_eq!(c.as_str(), n);
         assert_eq!(Category::from_str(n).unwrap(), *c);
