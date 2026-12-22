@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Changed settings stand out.** In Preferences on crumBS's page in uQ Settings, a setting that isn't at its default is tinted, and a button beside it says what the default is and puts it back.
+
 ## 0.12.0
 
 - **Duplicates.** A new tab lists files that are the same, byte for byte. On Btrfs and XFS, "Keep all, store once" frees the space and leaves every copy where it is; the kernel compares the content itself before it does. Or one copy goes to the trash. `crumbs dupes` does the same.

@@ -12,6 +12,8 @@ ColumnLayout {
 
     /// The page (Page.qml).
     property var host
+    /// Names the row in the page's changedSettings.
+    readonly property string changedKey: "pref:upkeep"
     property var view: ({ on: null, last: "", note: "", problem: "" })
 
     function read() {
@@ -20,6 +22,15 @@ ColumnLayout {
         upkeep.host.ctx.command.run("upkeep-status", [], result => {
             if (!Logic.isCancelled(result))
                 upkeep.view = Storage.upkeepView(result);
+        });
+    }
+
+    function set(want) {
+        upkeep.host.write("pref:upkeep", want ? "upkeep-on" : "upkeep-off", [], result => {
+            // The switch says it worked; only a refusal needs words.
+            if (Storage.worked(result))
+                upkeep.host.notes = Logic.withNote(upkeep.host.notes, "pref:upkeep", null);
+            upkeep.read();
         });
     }
 
@@ -43,12 +54,7 @@ ColumnLayout {
                 const want = toggle.checked;
                 // crumBS's answer moves the switch, not the click.
                 toggle.checked = Qt.binding(() => upkeep.view.on === true);
-                upkeep.host.write("pref:upkeep", want ? "upkeep-on" : "upkeep-off", [], result => {
-                    // The switch says it worked; only a refusal needs words.
-                    if (Storage.worked(result))
-                        upkeep.host.notes = Logic.withNote(upkeep.host.notes, "pref:upkeep", null);
-                    upkeep.read();
-                });
+                upkeep.set(want);
             }
         }
     }
