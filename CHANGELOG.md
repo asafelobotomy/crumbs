@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.12.3
+
+- **Screen readers say what every field is** on crumBS's page in uQ Settings.
+
 ## 0.12.2
 
 - The libraries crumBS is built on are updated. Nothing looks or works differently.
