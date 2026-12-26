@@ -36,7 +36,7 @@ build() {
     export CARGO_TARGET_DIR=target
     cargo build --frozen --release -p crumbs-cli
     # The window: Qt Quick over the command (gui/).
-    cmake -S gui -B gui-build -G Ninja -DCMAKE_BUILD_TYPE=None -DCMAKE_INSTALL_PREFIX=/usr -DCRUMBS_GUI_TESTS=OFF -DCMAKE_SKIP_RPATH=ON
+    cmake -S gui -B gui-build -G Ninja -DCMAKE_BUILD_TYPE=None -DCMAKE_INSTALL_PREFIX=/usr -DCRUMBS_GUI_TESTS=OFF -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
     cmake --build gui-build
 }
 
