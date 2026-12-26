@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.14.1
+
+- The files that build and check crumBS are updated. Nothing changes in how it looks or works.
+
 ## 0.14.0
 
 - **crumBS has its own window.** Open "crumBS" from your app menu, or run `crumbs-gui`. A dashboard shows how full each drive is, how much you can free, what crumBS suggests and your last cleanups. Beside it there is a tab for every tool: Clean up, System, Big files, Folders, Duplicates, Apps, Leftovers, History and Preferences. It does what the page in uQ Settings does, with the same questions before anything is removed, and it works on any desktop.
