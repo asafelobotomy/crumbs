@@ -1,0 +1,49 @@
+# The release, for a CirrusUX server that keeps this repository (CirrusUX docs/BUILDS.md).
+# Written from .github/workflows/release.yml. Run it by hand on a tag (it uses secrets); when it passes, the server
+# publishes what it kept as a GitHub release of the tag, with its own token, so no step here
+# holds one. It needs Copies to GitHub turned on for this repository, and BUILD_ROOT=yes.
+#
+# To check before relying on it:
+#  - the release's notes came from dist/RELEASE_NOTES.md; if the build keeps that file, name it under release: notes:
+#  - release: the commands that made the release with `gh` are gone, since the server publishes what is kept; anything else they did (a tag, a pull request, release notes) is gone with them
+#  - release: uses the secret MINISIGN_KEY: set it on the Settings tab. A build a push or tag starts gets no secrets, so start this one by hand: Run build on the tag
+timeout: 30m
+git: true
+artifacts:
+  - dist
+release:
+  title: "crumBS {version}"
+  files:
+    - dist
+steps:
+  - name: release
+    secrets:
+      - MINISIGN_KEY
+    image: archlinux:latest
+    root: true
+    env:
+      CARGO_TERM_COLOR: always
+    commands:
+      - |
+        # Install tools
+        pacman -Syu --noconfirm --needed base-devel git rustup python github-cli minisign
+        rustup default 1.99.1
+      - |
+        # Build the release
+        git config --global --add safe.directory "/workspace"
+        scripts/release.sh "${CIRRUS_REF#v}"
+      - |
+        # Sign SHA256SUMS
+        (
+        export MINISIGN_KEY="$MINISIGN_KEY"
+        if [ -z "$MINISIGN_KEY" ]; then
+          echo "::error::the MINISIGN_KEY secret is not set; see README, Releasing" >&2
+          exit 1
+        fi
+        umask 077
+        key=$(mktemp)
+        printf '%s\n' "$MINISIGN_KEY" > "$key"
+        minisign -S -s "$key" -m dist/SHA256SUMS -t "crumBS ${CIRRUS_REF#v}"
+        rm -f "$key"
+        minisign -V -p minisign.pub -m dist/SHA256SUMS
+        )
