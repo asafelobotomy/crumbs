@@ -141,3 +141,78 @@ pub(crate) struct PreviewRestoreParams {
     /// A history entry id, a batch id, or a path to put back.
     pub entry: String,
 }
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct BigFilesParams {
+    /// Smallest size to list: digits and an optional K, M, G or T, such as
+    /// "500M". Default "100M".
+    #[serde(default)]
+    pub min: Option<String>,
+    /// Only files not opened or changed for this many days.
+    #[serde(default)]
+    pub unused_days: u64,
+    /// Number of files, biggest first.
+    #[serde(default = "default_limit")]
+    pub limit: usize,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct DuplicatesParams {
+    /// Smallest size to compare: digits and an optional K, M, G or T.
+    /// Default "1M".
+    #[serde(default)]
+    pub min: Option<String>,
+    /// Number of groups, the ones that save most first.
+    #[serde(default = "default_limit")]
+    pub limit: usize,
+}
+
+pub(super) fn default_folders() -> usize {
+    100
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct FolderMapParams {
+    /// The folder to look at, as a full path. Default: the home folder.
+    #[serde(default)]
+    pub path: Option<String>,
+    /// Number of folders, biggest first; those that grew most are always
+    /// listed.
+    #[serde(default = "default_folders")]
+    pub limit: usize,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct PreviewBigTrashParams {
+    /// The file: a full path `big_files` lists with `can_trash` true.
+    pub path: String,
+    /// The `min` that `big_files` was given, if any.
+    #[serde(default)]
+    pub min: Option<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct PreviewDuplicateTrashParams {
+    /// The copy to move to the trash: a full path `duplicates` lists with
+    /// `can_trash` true.
+    pub path: String,
+    /// Another copy of the same group, which stays.
+    pub keep: String,
+}
+
+#[derive(Debug, Default, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct PreviewDuplicatesShareParams {
+    /// Only the copies of this file (a full path). Default: every file you
+    /// have more than once.
+    #[serde(default)]
+    pub path: Option<String>,
+    /// Without `path`: the smallest size to compare, as in `duplicates`.
+    #[serde(default)]
+    pub min: Option<String>,
+}

@@ -1544,7 +1544,7 @@ The keys are `protect`, `exclude`, `appimage_dirs`, `project_dirs` (paths; each 
 | `size_uncompressed` | boolean | Present only when `true`: the sizes are from before Btrfs compression, so less can come free. |
 | `copies` | array | `path`, `size` (what removing it frees), `drive` (mount point), `changed_days`, `shares` (another copy already uses the same storage), `can_trash`, and `why` when `can_trash` is false. |
 
-- `crumbs dupes --share <path> --json` stores the group of that file once, and `--share-all` every group. The kernel compares the bytes itself and refuses when they differ, so no file changes. `data`: `groups` (as above) and `report`, an array with one entry per group: `batch`, `freed` and `results`, as an **ExecReport**, whose `action` is `{ "type": "share", "path", "with" }`. Exit 3 when a copy could not be shared.
+- `crumbs dupes --share <path> --json` stores the group of that file once, and `--share-all` every group. The kernel compares the bytes itself and refuses when they differ, so no file changes. `data`: `groups` (as above) and `report`, an array with one entry for all groups: `batch`, `freed` and `results`, as an **ExecReport**, whose `action` is `{ "type": "share", "path", "with" }`. Exit 3 when a copy could not be shared.
 - `crumbs dupes --trash <path> <keep> --yes --json` moves one copy to the trash, after comparing it with the copy that stays. `data` is that of `clean`. A copy with `can_trash` false, or one that is no longer the same, is refused with exit 1 and the error envelope.
 
 ## `upkeep`
@@ -1566,7 +1566,7 @@ The keys are `protect`, `exclude`, `appimage_dirs`, `project_dirs` (paths; each 
 
 ### Read tools
 
-Each returns exactly the `data` of the CLI command with `--json`. All six have `readOnlyHint: true`.
+Each returns exactly the `data` of the CLI command with `--json`. All have `readOnlyHint: true`.
 
 | Tool | Arguments | Result is the `data` of |
 |---|---|---|
@@ -1576,12 +1576,19 @@ Each returns exactly the `data` of the CLI command with `--json`. All six have `
 | `scan` | `categories`: array of names; `user`, `system`: boolean | `scan` (without `--details`) |
 | `orphans` | `system`, `user`, `show_low`: boolean | `orphans`, or `orphans --system` |
 | `history` | `limit`: integer, default 50 | `history` |
+| `drives` | none | `drives` |
+| `big_files` | `min`: string, a size such as `500M`, default `100M`; `unused_days`: integer; `limit`: integer, default 50 | `big` |
+| `folder_map` | `path`: string, default the home folder; `limit`: integer, default 100 | `map`, with only the `limit` biggest folders, the root and those in `grew`; so a folder's parent may be missing |
+| `duplicates` | `min`: string, default `1M`; `limit`: integer, default 50 | `dupes` |
+| `advice` | none | `advice` |
+
+A path is a full one, or starts with `~/`. `folder_map` keeps crumBS's own daily record of folder sizes, as `map` does.
 
 `user` together with `system` is refused, as the CLI refuses `--user --system`.
 
 ### Preview tools
 
-The four preview tools change nothing (`readOnlyHint: true`). A preview builds the plan the matching CLI command would run with `--dry-run`, keeps it in the server's memory, and returns that command's dry-run `data` (`plans` and `report: null`, see `uninstall` above) plus these fields:
+The preview tools change nothing (`readOnlyHint: true`). A preview builds the plan the matching CLI command would run with `--dry-run`, keeps it in the server's memory, and returns that command's dry-run `data` (`plans` and `report: null`, see `uninstall` above) plus these fields:
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -1597,6 +1604,11 @@ The four preview tools change nothing (`readOnlyHint: true`). A preview builds t
 | `preview_clean` | `categories`: array of names; `user`, `system`: boolean; `select`: array of paths or category ids; `exclude`: array of patterns, as `clean --exclude` (each starts with `/` or `~/`; otherwise the tool errs with exit code 2) |
 | `preview_orphans` | `paths`: array of absolute paths (required, at least one); `system`, `show_low`: boolean |
 | `preview_restore` | `entry`: string (required): a history entry id, a batch id or a path |
+| `preview_big_trash` | `path`: string (required); `min`: string, as given to `big_files` |
+| `preview_duplicate_trash` | `path`, `keep`: strings (required): the copy to trash, and one that stays |
+| `preview_duplicates_share` | `path`: string, only the copies of this file; `min`: string, without `path` |
+
+`preview_big_trash` refuses a file that `big_files` with the same `min` does not list or lists with `can_trash` false. `preview_duplicate_trash` refuses files that are not the same, and `apply` compares them again before it runs the plan: when `keep` is gone or differs it refuses with exit_code 2 and runs nothing. `preview_duplicates_share` has `groups` (see `dupes` above) in place of `plans`; it is refused with exit_code 1 when nothing can be stored once.
 
 `select` and `paths` name only what crumbs finds for the same request: a value it did not find is refused with `not found by crumbs: ...` (exit_code 2) and nothing is stored. An empty `select` means the CLI's defaults. A system leftover (`scope` `system-tree`) is planned only when `select` names it. `preview_orphans` without a path is refused (`orphans --clean needs --select <path>... or -i`).
 
@@ -1654,6 +1666,7 @@ The result is one of the following. `exit_code` is the CLI's exit code for the s
 | `{ "applied": true, "report": [...], "exit_code": 0 }` | The plan ran. `report` is the array `data.report` has for `uninstall`, `orphans --clean` and `clean`. |
 | the same with `exit_code` 3, tool error | Partial failure; `applied` is `false` when no action succeeded. When the privileged run stopped part-way, also `"error": "the privileged run stopped before it finished; the step it was in may have partly run, and the steps after it did not run"`. |
 | `{ "applied": true, "outcomes": [...], "exit_code": 0 }` | A restore ran. `outcomes` as in `restore` above. `exit_code` 3 and a tool error when any outcome is not `ok`; `applied` is `false` when none is. |
+| `{ "applied": true, "report": [...], "exit_code": 0 }` | Copies were stored once. `report` as in `dupes --share` above. `exit_code` 3 and a tool error when a copy could not be; `applied` is `false` when none was. |
 | `{ "applied": ..., "exit_code": 5, "error": ..., "manual_commands": [...] }` | Administrator rights were needed and not available or not granted. Not an error result. See below. |
 
 `applied` is `true` when at least one action result is `ok` across the plans (for a restore, at least one outcome), and `false` otherwise. A plan whose user-level steps ran before its root steps were denied (exit 5) gives `true`; a plan made only of root steps with a denied prompt gives `false`.

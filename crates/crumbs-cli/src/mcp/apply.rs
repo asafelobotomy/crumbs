@@ -8,6 +8,7 @@
 //! client that cannot ask the user is refused before the plan is touched.
 
 use crumbs_core::Env;
+use crumbs_core::dupes::{Group, share};
 use rmcp::model::{CallToolResponse, CallToolResult, InputResponses};
 use rmcp::service::{ElicitationMode, RequestContext};
 use rmcp::{ErrorData as McpError, Peer, RoleServer};
@@ -232,6 +233,12 @@ fn run(env: &Env, privilege: &PrivilegeFor, payload: PlanPayload) -> RunOutcome 
     match payload {
         PlanPayload::Plans(targets) => run_plans(env, privilege, &targets),
         PlanPayload::Restore { entry_ids } => run_restore(env, &entry_ids),
+        PlanPayload::TrashCopy { targets, copy } => {
+            let (cfg, _) = load_cfg(env).map_err(|e| Refusal::new(1, e.to_string()))?;
+            copy.check(env, &cfg)?;
+            run_plans(env, privilege, &targets)
+        }
+        PlanPayload::Share(groups) => run_share(env, &groups),
     }
 }
 
@@ -310,6 +317,18 @@ fn run_plans(env: &Env, privilege: &PrivilegeFor, targets: &[Target]) -> RunOutc
         data["error"] = json!(BATCH_STOPPED);
     }
     Ok((data, outcome.exit_code == 3, warnings))
+}
+
+/// Stores the previewed copies once. The kernel compares the bytes itself,
+/// so a file that changed since the preview is left as it is.
+fn run_share(env: &Env, groups: &[Group]) -> RunOutcome {
+    let (cfg, warnings) = load_cfg(env).map_err(|e| Refusal::new(1, e.to_string()))?;
+    let done = share(env, &cfg, groups).map_err(|e| Refusal::new(1, e.to_string()))?;
+    let all_ok = done.results.iter().all(|r| r.ok);
+    let applied = done.results.iter().any(|r| r.ok);
+    let exit_code = if all_ok { 0 } else { 3 };
+    let data = json!({ "applied": applied, "report": [done], "exit_code": exit_code });
+    Ok((data, !all_ok, warnings))
 }
 
 /// Restores exactly the history entries the preview listed.

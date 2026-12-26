@@ -8,6 +8,7 @@ use clap::Args;
 use crumbs_core::Env;
 use crumbs_core::big::{DEFAULT_MIN, Options, big_files, trash_plan};
 use crumbs_core::config::journal_size_bytes;
+use crumbs_core::plan::Plan;
 
 use super::act::{ActFlags, Out, Target, apply, precheck};
 use super::build::expand_home;
@@ -64,12 +65,17 @@ pub fn run(env: &Env, args: &BigArgs) -> anyhow::Result<ExitCode> {
         Ok(plan) => plan,
         Err(e) => return out.fail(2, &e.to_string()),
     };
-    let targets = [Target {
+    let targets = [target(plan)];
+    apply(env, &cfg, &notes, out, &targets, act, &[])
+}
+
+/// The plan that trashes the file, under its preview heading.
+pub(super) fn target(plan: Plan) -> Target {
+    Target {
         heading: "Big file".into(),
         app: None,
         plan,
-    }];
-    apply(env, &cfg, &notes, out, &targets, act, &[])
+    }
 }
 
 fn list(env: &Env, args: &BigArgs) -> anyhow::Result<ExitCode> {

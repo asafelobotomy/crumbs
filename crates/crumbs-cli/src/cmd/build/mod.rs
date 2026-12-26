@@ -376,5 +376,7 @@ pub fn doctor_data(env: &Env) -> Result<(serde_json::Value, Vec<ErrorEntry>), Re
     Ok((value(&report)?, errors))
 }
 
+#[cfg(feature = "mcp")]
+pub mod storage;
 #[cfg(test)]
 mod tests;

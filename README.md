@@ -292,18 +292,20 @@ To try the page without installing the package, from a checkout: `uq-settings --
 
 ### What an agent can and cannot do
 
-It has 11 tools:
+It has 19 tools:
 
-- **Read:** `doctor`, `apps_list`, `app_show`, `scan`, `orphans`, `history`. They change nothing.
-- **Preview:** `preview_uninstall`, `preview_clean`, `preview_orphans`, `preview_restore`. Each builds the plan the matching CLI command would run, changes nothing, and returns the plan, a `plan_id` and the preview text the CLI would print.
+- **Read:** `doctor`, `apps_list`, `app_show`, `scan`, `orphans`, `history`, and for storage `drives`, `big_files`, `folder_map`, `duplicates`, `advice`. They change none of your files.
+- **Preview:** `preview_uninstall`, `preview_clean`, `preview_orphans`, `preview_restore`, `preview_big_trash`, `preview_duplicate_trash`, `preview_duplicates_share`. Each builds the plan the matching CLI command would run, changes nothing, and returns the plan, a `plan_id` and the preview text the CLI would print.
 - **Apply:** `apply` takes only a `plan_id`.
 
 The limits that hold whatever the agent does:
 
 - **Every change needs your yes.** `apply` asks you through the client, showing the whole preview followed by `Apply this plan?`. Only your answer to that question counts. No tool argument can confirm a plan. Declining, cancelling or letting the question time out runs nothing.
-- **Agents cannot add anything crumbs did not find.** `select` (in `preview_uninstall` and `preview_clean`) and `paths` (in `preview_orphans`) accept only items that crumbs itself finds for that same request, and a path it did not find is refused. System leftovers in `/etc` and `/opt` are planned only when named. Without `select` the CLI's defaults apply.
+- **Agents cannot add anything crumbs did not find.** `select` (in `preview_uninstall` and `preview_clean`) and `paths` (in `preview_orphans`) accept only items that crumbs itself finds for that same request, and a path it did not find is refused. `preview_big_trash` takes only a file that `big_files` lists, and `preview_duplicate_trash` only a file whose bytes equal those of the copy that stays. System leftovers in `/etc` and `/opt` are planned only when named. Without `select` the CLI's defaults apply.
 - **Plans are single-use and expire after 10 minutes.** A plan is removed when it runs, when you say no, and when it expires; a yes that arrives after the plan expired runs nothing. A server restart drops them all. At most 64 plans can be pending, and a preview past that is refused until some are applied or expire.
 - **All the CLI's safety checks still run.** A plan keeps the fingerprints from its scan, every path is checked again right before it is acted on, protected paths are refused, and the history is written, so `crumbs restore` works as usual.
+- **One copy always stays.** Before a duplicate goes to the trash, `apply` compares it once more with the copy that stays, and refuses when that one is gone or has changed. `preview_duplicates_share` keeps every copy, and the kernel compares the bytes itself.
+- **Settings stay yours.** No tool changes crumBS's settings, the low-space warning or the daily upkeep.
 - **Desktop packages need asking for.** Removing a package that is part of the uQ desktop needs `desktop: true` in `preview_uninstall`, and is refused without it.
 - **A running app is never closed or forced.** If an app in the plan is running, `apply` refuses and tells the agent to preview again once it is closed; the CLI's `--force` does not exist here.
 - **Administrator rights go through polkit, never `sudo`.** Root steps run in one batch through `run0` or `pkexec`, with stdin from `/dev/null`, so the usual polkit prompt appears on your desktop. `sudo` needs a terminal and is never used.
