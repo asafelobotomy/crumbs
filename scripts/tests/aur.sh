@@ -49,11 +49,13 @@ cp "$AUR/crum-bs-bin/PKGBUILD" "$WORK/crum-bs-bin/"
 # binary, which keeps the name the release gives it.
 cp "$WORK/crum-bs/crumbs-$VERSION.tar.gz" "$WORK/crum-bs-bin/"
 cp "$STATIC" "$WORK/crum-bs-bin/"
+# The window is built on Arch (scripts/build-gui.sh); the -bin build below takes the one the
+# source package just built.
 
 check aur_source_package_builds
 run_build() { # <pkg dir> <package name>
     podman run --rm -v "$WORK:/work" -v crumbs-aur-cargo:/cargo "$ARCH_IMAGE" sh -euc '
-        pacman -Sy --noconfirm --needed base-devel rust namcap >/dev/null 2>&1
+        pacman -Sy --noconfirm --needed base-devel rust namcap cmake ninja qt6-base qt6-declarative qt6-svg >/dev/null 2>&1
         useradd -m builder 2>/dev/null || true
         chown -R builder /work/'"$1"' /cargo
         su builder -c "cd /work/'"$1"' && CARGO_HOME=/cargo makepkg --skipchecksums --noconfirm" >/work/'"$1"'.makepkg.log 2>&1 ||
@@ -64,6 +66,7 @@ run_build() { # <pkg dir> <package name>
         bsdtar -tf "$pkg" | grep "^usr/share/uq/" | grep -v "/\$" | sort >/work/'"$1"'.uqfiles
         pacman -U --noconfirm "$pkg" >/dev/null
         chown -R root:root /work/'"$1"'
+        crumbs-gui --version >/work/'"$1"'.gui-version
         crumbs --version
     ' 2>&1
 }
@@ -71,6 +74,10 @@ out=$(run_build crum-bs crum-bs) || fail "$(echo "$out" | tail -5 | tr '\n' ' ')
 [ "$(echo "$out" | tail -1)" = "crumbs $VERSION" ] || fail "crum-bs printed: $out"
 check aur_source_package_installs_the_uq_folder
 [ "$(cat "$WORK/crum-bs.uqfiles")" = "$(uq_files)" ] || fail "crum-bs installs under usr/share/uq: $(tr '\n' ' ' < "$WORK/crum-bs.uqfiles"); want: $(uq_files | tr '\n' ' ')"
+
+check aur_source_package_installs_the_window
+[ "$(cat "$WORK/crum-bs.gui-version")" = "crumbs-gui $VERSION" ] || fail "crum-bs: crumbs-gui printed: $(cat "$WORK/crum-bs.gui-version")"
+podman unshare cp "$WORK/crum-bs/src/crumbs-$VERSION/gui-build/crumbs-gui" "$WORK/crum-bs-bin/crumbs-gui-$VERSION-x86_64-linux"
 
 check aur_bin_package_builds
 out=$(run_build crum-bs-bin crum-bs-bin) || fail "$(echo "$out" | tail -5 | tr '\n' ' ')"

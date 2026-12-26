@@ -1,0 +1,25 @@
+[Desktop Entry]
+Type=Application
+Name=crumBS
+GenericName=Storage and cleanup
+Comment=See what fills your drives, free space, and uninstall apps with everything they leave behind
+Exec=crumbs-gui
+Icon=io.github.asafelobotomy.crumbs
+Terminal=false
+Categories=System;Utility;Filesystem;Qt;
+Keywords=disk;space;storage;clean;cleanup;cache;trash;duplicates;uninstall;leftovers;
+StartupWMClass=crumbs-gui
+SingleMainWindow=true
+Actions=clean;big;apps;
+
+[Desktop Action clean]
+Name=Clean up
+Exec=crumbs-gui --tab clean
+
+[Desktop Action big]
+Name=Big files
+Exec=crumbs-gui --tab big
+
+[Desktop Action apps]
+Name=Uninstall an app
+Exec=crumbs-gui --tab apps

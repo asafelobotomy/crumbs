@@ -1,0 +1,10 @@
+module org.uq.settings
+UqLabel 1.0 UqLabel.qml
+UqComboBox 1.0 UqComboBox.qml
+SettingRow 1.0 SettingRow.qml
+ErrorCard 1.0 ErrorCard.qml
+SettingsTab 2.0 SettingsTab.qml
+SettingsCard 2.0 SettingsCard.qml
+HelpTip 2.0 HelpTip.qml
+UqAppIcon 2.0 UqAppIcon.qml
+ThemeIcon 2.0 ThemeIcon.qml

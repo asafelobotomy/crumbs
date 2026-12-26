@@ -18,6 +18,35 @@ files = ["uq/pages/crumbs/uq-page.js"]
 
 [uq-diag]
 version = "1.1.2"
-files = ["crates/crumbs-cli/src/uq_problem.rs"]
+files = ["crates/crumbs-cli/src/uq_problem.rs", "gui/src/uqdiag.h", "gui/src/uqdiag.cpp"]
 codes = "uq/diag/crumbs.toml"
 sources = ["crates/crumbs-cli/src"]
+
+# The window (gui/): the same kits uQ's other Qt Quick apps take.
+[uq-consts]
+version = "1.3.0"
+files = ["gui/qml/UqThemeBase.qml", "gui/qml/UqPick.qml"]
+
+[uq-theme]
+version = "1.4.0"
+files = ["gui/src/uqtheme.h", "gui/src/uqtheme.cpp"]
+
+[uq-wheel]
+version = "1.0.0"
+files = ["gui/src/uqwheel.h", "gui/src/uqwheel_quick.cpp"]
+
+[uq-copy]
+version = "1.0.0"
+files = ["gui/qml/UqCopy.qml", "gui/qml/UqErrorLine.qml"]
+
+[uq-qml]
+version = "1.2.0"
+files = ["gui/qml/UqMenuItem.qml", "gui/qml/UqCombo.qml", "gui/qml/PillButton.qml", "gui/qml/UqScrollBar.qml", "gui/qml/UqScrollView.qml"]
+
+[uq-nav]
+version = "1.0.1"
+files = ["scripts/check-uq-nav.sh"]
+
+[uq-speed]
+version = "1.0.1"
+files = ["scripts/check-uq-speed.py"]

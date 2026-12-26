@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.asafelobotomy.crumbs</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>crumBS</name>
+  <summary>See what fills your drives and free the space</summary>
+  <description>
+    <p>crumBS shows how full your drives are and how much you can free: caches, the trash, old
+    logs and downloads, build folders, old packages and snapshots. Each kind is cleaned on its
+    own and asks first; what goes to the trash can be put back.</p>
+    <p>It also lists your biggest files, the folders that take the space and which of them grew,
+    and files you have twice, and it uninstalls apps together with everything they leave
+    behind.</p>
+    <p>The window is a front end for the crumbs command, which does all the work.</p>
+  </description>
+  <launchable type="desktop-id">io.github.asafelobotomy.crumbs.desktop</launchable>
+  <url type="homepage">https://github.com/asafelobotomy/crumbs</url>
+  <developer id="io.github.asafelobotomy">
+    <name>asafelobotomy</name>
+  </developer>
+  <provides>
+    <binary>crumbs-gui</binary>
+    <binary>crumbs</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.14.0" date="2026-12-26">
+      <description><p>crumBS has a window of its own: a dashboard and a tab for each way of freeing space.</p></description>
+    </release>
+  </releases>
+</component>

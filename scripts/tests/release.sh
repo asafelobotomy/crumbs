@@ -44,12 +44,12 @@ rm -f "$SPACED"
 ln -s "$PWD" "$SPACED"
 "$SPACED/scripts/release.sh" "$VERSION" --allow-dirty >/dev/null 2>"$HOME/.cache/crumbs-test/release.log" ||
     fail "release.sh failed: $(tail -3 "$HOME/.cache/crumbs-test/release.log" | tr '\n' ' ')"
-for f in "crumbs-$VERSION-x86_64-linux-musl" "crumbs-$VERSION.tar.gz" LICENSE SHA256SUMS RELEASE_NOTES.md \
+for f in "crumbs-$VERSION-x86_64-linux-musl" "crumbs-gui-$VERSION-x86_64-linux" "crumbs-$VERSION.tar.gz" LICENSE SHA256SUMS RELEASE_NOTES.md \
     aur/crum-bs/PKGBUILD aur/crum-bs/.SRCINFO aur/crum-bs-bin/PKGBUILD aur/crum-bs-bin/.SRCINFO; do
     [ -f "dist/$f" ] || fail "missing dist/$f"
 done
 (cd dist && sha256sum --quiet -c SHA256SUMS) || fail "sha256sum -c failed"
-[ "$(wc -l < dist/SHA256SUMS)" -eq 3 ] || fail "SHA256SUMS should list 3 files: $(cat dist/SHA256SUMS)"
+[ "$(wc -l < dist/SHA256SUMS)" -eq 4 ] || fail "SHA256SUMS should list 4 files: $(cat dist/SHA256SUMS)"
 grep -q "^## $VERSION\$" dist/RELEASE_NOTES.md && fail "RELEASE_NOTES.md repeats the heading"
 [ -s dist/RELEASE_NOTES.md ] || fail "RELEASE_NOTES.md is empty"
 for pkg in crum-bs crum-bs-bin; do
@@ -58,7 +58,8 @@ for pkg in crum-bs crum-bs-bin; do
     [ "$want" = "$(cat "dist/aur/$pkg/.SRCINFO")" ] || fail "dist/aur/$pkg/.SRCINFO does not match its PKGBUILD"
 done
 bin_sum=$(sha256sum "dist/crumbs-$VERSION-x86_64-linux-musl" | cut -d' ' -f1)
-grep -q "$bin_sum" dist/aur/crum-bs-bin/PKGBUILD || fail "crum-bs-bin lacks the binary's sum"
+gui_sum=$(sha256sum "dist/crumbs-gui-$VERSION-x86_64-linux" | cut -d' ' -f1)
+grep -q "sha256sums_x86_64=('$bin_sum' '$gui_sum')" dist/aur/crum-bs-bin/PKGBUILD || fail "crum-bs-bin lacks the sums of the binary and the window, in that order"
 # The source package downloads the tarball the release uploads, so the sum
 # is of the very bytes users fetch (GitHub's own tag tarballs differ).
 tar_sum=$(sha256sum "dist/crumbs-$VERSION.tar.gz" | cut -d' ' -f1)

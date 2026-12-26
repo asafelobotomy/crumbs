@@ -1,6 +1,6 @@
 # crumBS
 
-Lists installed apps across pacman, dpkg, rpm, Flatpak, Snap, AppImages and unmanaged `.desktop` entries, finds their leftovers and reclaimable space, and removes what the user picks (to the trash where possible, with a history and `crumbs restore`). CLI plus an MCP server (`crumbs mcp`). Rust 2024, workspace of two crates, GPL-3.0-or-later. `README.md` is the user manual; `docs/json-schema.md` is the JSON contract; the design lives in `docs/superpowers/specs/`.
+Lists installed apps across pacman, dpkg, rpm, Flatpak, Snap, AppImages and unmanaged `.desktop` entries, finds their leftovers and reclaimable space, and removes what the user picks (to the trash where possible, with a history and `crumbs restore`). CLI plus an MCP server (`crumbs mcp`) and a window (`crumbs-gui`). Rust 2024, workspace of two crates, GPL-3.0-or-later. `README.md` is the user manual; `docs/json-schema.md` is the JSON contract; the design lives in `docs/superpowers/specs/`.
 
 ## Commands
 - Format: `cargo fmt --all` (CI runs `cargo fmt --check`).
@@ -13,6 +13,7 @@ Lists installed apps across pacman, dpkg, rpm, Flatpak, Snap, AppImages and unma
 ## Layout
 - `crates/crumbs-core`: inventory (`sources/`), rules (`rules/`, `data/rules/apps.toml`), leftovers and orphans (`leftovers/`), bloat scanners (`bloat/`), planning (`plan/`, `removal/`), safety checks (`safety/`), execution (`executor/`), privilege batch (`privilege/`), history and restore.
 - `crates/crumbs-cli`: commands in `src/cmd/` (shared confirm-and-execute flow in `cmd/act/`), MCP server in `src/mcp/`, integration tests in `tests/cli.rs` and `tests/mcp.rs` with insta snapshots in `tests/snapshots/`.
+- `gui/`: the window, `crumbs-gui` (C++ and Qt Quick, Qt 6.7+, CMake). It only runs the `crumbs … --json` commands of `uq/pages/crumbs/page.toml`, and shows that page's own sections and `.js` files, which it embeds: `gui/settings/` stands in for uQ's `org.uq.settings` module and `gui/style/` is its Qt Quick Controls style. So a change to the page changes the window: build and run `sh gui/tests/smoke.sh BUILD_DIR` after one, and add any new `org.uq.settings` type the page uses to `gui/settings/`. `uq/pages/crumbs/host.js` is the write logic both hosts share. Build: `cmake -S gui -B build -G Ninja && cmake --build build`; tests: `ctest --test-dir build`, `node --test gui/tests/*.test.mjs`.
 - `packaging/`: AUR (`crum-bs`, `crum-bs-bin`; the only install route), Dolphin service menu (`kio/`). `scripts/`: build and release.
 
 ## Conventions

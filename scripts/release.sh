@@ -50,6 +50,8 @@ rm -rf dist/aur
 rm -f dist/SHA256SUMS dist/RELEASE_NOTES.md dist/LICENSE
 
 BIN=$(scripts/build-static.sh)
+# The window, built here against this system's Qt (the release runs on Arch).
+GUI=$(scripts/build-gui.sh)
 cp LICENSE dist/LICENSE
 # The source tarball the AUR `crumbs` package downloads. It is uploaded
 # with the release, so its sum is of the bytes users fetch; GitHub's own
@@ -59,7 +61,7 @@ git archive --format=tar.gz --prefix="crumbs-$VERSION/" -o "$TARBALL" HEAD
 
 (
     cd dist
-    sha256sum "$(basename "$BIN")" "$(basename "$TARBALL")" LICENSE > SHA256SUMS
+    sha256sum "$(basename "$BIN")" "$(basename "$GUI")" "$(basename "$TARBALL")" LICENSE > SHA256SUMS
 )
 
 # The release notes: the changelog section, without its heading.
@@ -82,7 +84,8 @@ PY
 sum() { sha256sum | cut -d' ' -f1; }
 tarball_sum=$(sum < "$TARBALL")
 bin_sum=$(sum < "$BIN")
-fill() { # <package> <array>=<sum>...
+gui_sum=$(sum < "$GUI")
+fill() { # <package> <array>=<sum>[,<sum>...]...
     pkg=$1; shift
     mkdir -p "dist/aur/$pkg"
     python3 - "packaging/aur/$pkg" "dist/aur/$pkg" "$@" <<'PY'
@@ -92,10 +95,15 @@ sums = dict(p.split("=", 1) for p in pairs)
 pkgbuild = open(src + "/PKGBUILD").read()
 srcinfo = open(src + "/.SRCINFO").read()
 for array, value in sums.items():
-    pkgbuild, n = re.subn(r"^%s=\('SKIP'\).*$" % array, "%s=('%s')" % (array, value), pkgbuild, flags=re.M)
-    assert n == 1, "PKGBUILD: %s=('SKIP') found %d times" % (array, n)
-    srcinfo, n = re.subn(r"^\t%s = SKIP$" % array, "\t%s = %s" % (array, value), srcinfo, flags=re.M)
-    assert n == 1, ".SRCINFO: %s = SKIP found %d times" % (array, n)
+    # One sum per source of the array, in the array's order.
+    values = value.split(",")
+    skips = " ".join(["'SKIP'"] * len(values))
+    filled = " ".join("'%s'" % v for v in values)
+    pkgbuild, n = re.subn(r"^%s=\(%s\).*$" % (array, skips), "%s=(%s)" % (array, filled), pkgbuild, flags=re.M)
+    assert n == 1, "PKGBUILD: %s=(%s) found %d times" % (array, skips, n)
+    left = iter(values)
+    srcinfo, n = re.subn(r"^\t%s = SKIP$" % array, lambda m: "\t%s = %s" % (array, next(left)), srcinfo, flags=re.M)
+    assert n == len(values), ".SRCINFO: %s = SKIP found %d times, not %d" % (array, n, len(values))
 assert "SKIP" not in pkgbuild and "SKIP" not in srcinfo, "a SKIP is left in " + src
 open(dst + "/PKGBUILD", "w").write(pkgbuild)
 open(dst + "/.SRCINFO", "w").write(srcinfo)
@@ -103,7 +111,7 @@ PY
 }
 fill crum-bs "sha256sums=$tarball_sum"
 # The -bin package takes its licence and uQ files from the same source tarball.
-fill crum-bs-bin "sha256sums=$tarball_sum" "sha256sums_x86_64=$bin_sum"
+fill crum-bs-bin "sha256sums=$tarball_sum" "sha256sums_x86_64=$bin_sum,$gui_sum"
 
 echo "dist/ now holds:" >&2
 (cd dist && sha256sum -c SHA256SUMS >&2)
