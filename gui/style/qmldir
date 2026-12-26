@@ -1,0 +1,15 @@
+module CrumbsStyle
+Button 1.0 Button.qml
+ToolButton 1.0 ToolButton.qml
+ProgressBar 1.0 ProgressBar.qml
+Frame 1.0 Frame.qml
+Switch 1.0 Switch.qml
+CheckBox 1.0 CheckBox.qml
+TextField 1.0 TextField.qml
+SpinBox 1.0 SpinBox.qml
+ToolTip 1.0 ToolTip.qml
+Dialog 1.0 Dialog.qml
+Popup 1.0 Popup.qml
+ItemDelegate 1.0 ItemDelegate.qml
+ScrollBar 1.0 ScrollBar.qml
+Label 1.0 Label.qml

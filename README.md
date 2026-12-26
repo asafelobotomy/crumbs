@@ -6,12 +6,12 @@ crumBS is a Linux command-line tool that lists the apps installed on your system
 
 ## Install
 
-crumbs is packaged for Arch Linux on the AUR, the only supported install route. It is a command-line tool: run it from a terminal. Each [GitHub release](https://github.com/asafelobotomy/crumbs/releases) also has the static x86_64 binary the `-bin` package uses, the source tarball, and a signed `SHA256SUMS`.
+crumbs is packaged for Arch Linux on the AUR, the only supported install route. It is a command (`crumbs`, run from a terminal) and a window (`crumbs-gui`, see "The window"). Each [GitHub release](https://github.com/asafelobotomy/crumbs/releases) also has the static x86_64 binary the `-bin` package uses, the source tarball, and a signed `SHA256SUMS`.
 
 - **Arch and Manjaro:** from the AUR, `yay -S crum-bs` builds from source and `yay -S crum-bs-bin` installs the release binary. (The AUR name `crumbs` belongs to an unrelated tool, which these conflict with.)
 - **Static binary:** `crumbs-<version>-x86_64-linux-musl` has no dependencies; put it on your `PATH` as `crumbs`.
 
-The packages install `/usr/bin/crumbs`, so crumbs lists itself as an app of your package manager (`pacman:crum-bs` or `pacman:crum-bs-bin`) and can uninstall itself.
+The packages install `/usr/bin/crumbs` and the window, `/usr/bin/crumbs-gui` (which needs Qt 6), so crumbs lists itself as an app of your package manager (`pacman:crum-bs` or `pacman:crum-bs-bin`) and can uninstall itself.
 
 ### From source
 
@@ -275,6 +275,26 @@ A `..` in a `protect`, `exclude`, `appimage_dirs` or `project_dirs` entry is res
 
 Exit codes: 0 ok, 1 error, 2 usage error or ambiguous app, 3 partial failure (including a privileged run that stopped part-way), 4 aborted by the user, 5 administrator rights needed but unavailable or denied.
 
+## The window
+
+`crumbs-gui` (in the app menu: **crumBS**) is the same tool with a window. It opens on a **dashboard**: a ring for every drive, how much you can free right now, what crumBS suggests, and your last cleanups. The sidebar has a tab for each tool:
+
+| Tab | What it does |
+|---|---|
+| Clean up | every kind of file crumBS can clear from your home folder, with what is in it |
+| System | package caches, old logs, crash dumps, snapshots and the rest that needs your password |
+| Big files | the biggest files on every drive; one in your home folder can go to the trash |
+| Folders | which folders take the space, level by level, and which grew |
+| Duplicates | files that are the same, to store once or to trash a copy of |
+| Apps | every installed app with its size; uninstall one with its leftovers |
+| Leftovers | what removed apps left behind |
+| History | what was removed, and "Put back" for what went to the trash |
+| Preferences | which kinds are cleaned, the daily upkeep, the low-space warning |
+
+The window runs the `crumbs` command for everything, so the safety rules, the trash and the history are the same. Nothing is removed before you have confirmed it. `crumbs-gui --tab big` opens a tab directly (`dashboard`, `clean`, `system`, `big`, `folders`, `duplicates`, `apps`, `leftovers`, `history`, `preferences`); if the window is already open, it comes forward on that tab. Ctrl+Tab moves between tabs, F5 reads everything again.
+
+It needs Qt 6.7 or newer and follows uQ's theme when uQ is installed; elsewhere it uses its own dark look.
+
 ## uQ desktop
 
 On the [uQ](https://github.com/asafelobotomy/uq) desktop, crumBS adds two things to uQ (`uq/`; the `crum-bs` and `crum-bs-bin` packages install them):
@@ -400,6 +420,7 @@ Once, before the first signed release: create a minisign key without a password 
 1. Set the version in `Cargo.toml` (`[workspace.package]`) and add a `## <version>` section to `CHANGELOG.md`, then commit.
 2. Run `scripts/release.sh <version>` on a clean tree. It builds into `dist/`:
    - the static binary;
+   - the window, `crumbs-gui-<version>-x86_64-linux` (built against the system's Qt 6, so run this on Arch; needs `cmake`, `ninja`, `qt6-base`, `qt6-declarative`, `qt6-svg`);
    - the source tarball `crumbs-<version>.tar.gz` (what the AUR `crum-bs` package builds from);
    - `LICENSE`, `SHA256SUMS` and `RELEASE_NOTES.md`;
    - `dist/aur/{crum-bs,crum-bs-bin}` with real checksums.

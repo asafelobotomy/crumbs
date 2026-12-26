@@ -7,6 +7,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.uq.settings
 import "logic.js" as Logic
+import "host.js" as Host
 import "overview.js" as Overview
 
 SettingsPage {
@@ -52,87 +53,20 @@ SettingsPage {
         return (colors && colors.accent) || "steelblue";
     }
 
-    /// Runs one write (a confirmed command) for the row `key`, then `done(result)` unless the
-    /// person cancelled. A cancel changes nothing and shows nothing.
+    /// One write at a time, under the question its command asks (host.js, shared with crumBS's
+    /// own window). A cancel changes nothing and shows nothing.
     function write(key, command, args, done, sectionKey) {
-        if (page.busy || !page.ctx)
-            return;
-        const why = Logic.argsProblem(command, args);
-        if (why !== "") {
-            page.notes = Logic.withNote(page.notes, key, { message: why, manual: [], detail: [], failed: true });
-            return;
-        }
-        page.notes = Logic.withNote(page.notes, key, null);
-        if (sectionKey)
-            page.notes = Logic.withNote(page.notes, sectionKey, null);
-        page.workingKey = key;
-        page.workingCommand = command;
-        page.ctx.command.run(command, args, result => {
-            page.workingKey = "";
-            page.workingCommand = "";
-            if (Logic.isCancelled(result))
-                return;
-            const note = Logic.outcome(result);
-            page.notes = Logic.withNote(page.notes, key, note);
-            // A re-read can drop the row (an app that is gone), so the section shows it too.
-            if (sectionKey)
-                page.notes = Logic.withNote(page.notes, sectionKey, note);
-            if (done)
-                done(result);
-            driveList.refresh();
-        });
+        Host.write(page, key, command, args, done, sectionKey, () => driveList.refresh());
     }
 
-    /// Runs one write for the uninstall dialog, which shows the answer itself: `done(result)`
-    /// always follows, a cancel included. Like write(), it holds every other change button.
+    /// For the uninstall dialog, which shows the answer itself: `done(result)` always follows.
     function runOne(key, command, args, done) {
-        if (page.busy || !page.ctx)
-            return false;
-        const why = Logic.argsProblem(command, args);
-        if (why !== "") {
-            done({ error: why });
-            return true;
-        }
-        page.workingKey = key;
-        page.workingCommand = command;
-        page.ctx.command.run(command, args, result => {
-            page.workingKey = "";
-            page.workingCommand = "";
-            done(result);
-        });
-        return true;
+        return Host.runOne(page, key, command, args, done);
     }
 
-    /// Runs settings changes one after another (`steps` from Prefs.categorySteps, or one
-    /// [command, args] pair), stopping at the first that crumBS refuses; then `done()`.
+    /// Settings changes one after another, stopping at the first that crumBS refuses.
     function change(key, steps, done) {
-        if (page.busy || !page.ctx || steps.length === 0)
-            return;
-        const [command, args] = steps[0];
-        const why = Logic.argsProblem(command, args);
-        if (why !== "") {
-            page.notes = Logic.withNote(page.notes, key, { message: why, manual: [], detail: [], failed: true });
-            return;
-        }
-        page.notes = Logic.withNote(page.notes, key, null);
-        page.workingKey = key;
-        page.workingCommand = command;
-        page.ctx.command.run(command, args, result => {
-            page.workingKey = "";
-            page.workingCommand = "";
-            const env = Logic.envelope(result);
-            if (!env.ok) {
-                page.notes = Logic.withNote(page.notes, key, Logic.outcome(result));
-                if (done)
-                    done();
-                return;
-            }
-            space.stale = true;
-            if (steps.length > 1)
-                page.change(key, steps.slice(1), done);
-            else if (done)
-                done();
-        });
+        Host.change(page, key, steps, done, () => space.stale = true);
     }
 
     /// "3.6 GB" for a kind of file the overview has sized, "" for one it hasn't.

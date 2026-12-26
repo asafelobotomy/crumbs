@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.14.0
+
+- **crumBS has its own window.** Open "crumBS" from your app menu, or run `crumbs-gui`. A dashboard shows how full each drive is, how much you can free, what crumBS suggests and your last cleanups. Beside it there is a tab for every tool: Clean up, System, Big files, Folders, Duplicates, Apps, Leftovers, History and Preferences. It does what the page in uQ Settings does, with the same questions before anything is removed, and it works on any desktop.
+- `crumbs-gui --tab big` (or `clean`, `apps`, …) opens the window on that tab. A second launch brings the open window forward instead of opening another.
+- The packages now need Qt 6 (`qt6-base`, `qt6-declarative`, `qt6-svg`) for the window. The `crumbs` command itself has not changed.
+
 ## 0.13.0
 
 - **AI agents can use the storage tools.** `crumbs mcp` now also shows how full your drives are, your biggest files, which folders take the space and which grew, duplicates, and crumBS's advice. An agent can prepare moving a big file or a spare copy to the trash, or storing duplicates once, and nothing happens until you say yes to that plan. A copy goes to the trash only while the other one is still there and the same.

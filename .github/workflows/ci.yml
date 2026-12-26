@@ -63,6 +63,42 @@ jobs:
       uq-tag: v0.3.85
       also: scripts/test-packaging.sh uq_files
 
+  # crumBS's own window (gui/): Qt 6.7+, so it builds on Arch. Its core tests, then the real
+  # window under Xvfb on a stand-in crumbs: reads, a cancelled and a confirmed change, a second
+  # launch, a clean exit (gui/tests/smoke.sh), and uQ's keyboard and speed checks.
+  window:
+    name: Window (crumbs-gui)
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 30
+    steps:
+      - name: Install Qt 6 and the test tools
+        run: |
+          pacman -Syu --noconfirm --needed base-devel git cmake ninja qt6-base qt6-declarative \
+            qt6-svg xorg-server-xvfb xorg-xauth xdotool imagemagick python nodejs ttf-dejavu
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build (warnings are errors)
+        run: |
+          cmake -S gui -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-Wall -Wextra -Werror"
+          cmake --build build
+      - run: ctest --test-dir build --output-on-failure
+      - run: node --test gui/tests/*.test.mjs
+      - run: scripts/check-uq-nav.sh gui/qml gui/settings gui/style
+      - name: The window reads, asks before a change, runs it, and hands over to itself
+        run: sh gui/tests/smoke.sh build shots
+      - name: Opens fast, rests, quits
+        run: |
+          export CRUMBS_GUI_CRUMBS=$PWD/gui/tests/fake-crumbs.sh FAKE_CRUMBS_FIXTURES=$PWD/tests/uq/fixtures
+          python3 scripts/check-uq-speed.py -- build/crumbs-gui
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: window-shots
+          path: shots/
+          if-no-files-found: ignore
+
   arch:
     runs-on: ubuntu-latest
     timeout-minutes: 15
