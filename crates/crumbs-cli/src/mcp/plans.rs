@@ -5,7 +5,10 @@ use std::collections::HashMap;
 use std::io::Read;
 use std::time::{Duration, SystemTime};
 
+use crumbs_core::dupes::Group;
+
 use crate::cmd::act::Target;
+use crate::cmd::build::storage::TrashCopy;
 
 /// How long a previewed plan can be applied.
 pub(crate) const PLAN_TTL: Duration = Duration::from_secs(600);
@@ -48,6 +51,14 @@ pub(crate) enum PlanPayload {
     /// dry run said it would restore, as the user was shown them. Apply
     /// restores exactly those, never what the selectors match by then.
     Restore { entry_ids: Vec<String> },
+    /// The trashing of one copy of a file, which runs only while the other
+    /// copy still holds the same.
+    TrashCopy {
+        targets: Vec<Target>,
+        copy: TrashCopy,
+    },
+    /// Copies whose content is stored once; every file stays.
+    Share(Vec<Group>),
 }
 
 /// A previewed plan and what the user is shown for it.

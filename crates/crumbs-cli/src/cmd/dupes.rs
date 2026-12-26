@@ -8,13 +8,13 @@ use std::process::ExitCode;
 use clap::Args;
 use crumbs_core::Env;
 use crumbs_core::config::Config;
-use crumbs_core::dupes::{Group, Options, dupes, share, trash_plan};
-use crumbs_core::plan::NOTE_UNCOMPRESSED;
+use crumbs_core::dupes::{DupeReport, Group, Options, dupes, share, trash_plan};
+use crumbs_core::plan::{NOTE_UNCOMPRESSED, Plan};
 use serde_json::json;
 
 use super::act::{ActFlags, Out, Target, apply, precheck};
 use super::big::size;
-use super::build::expand_home;
+use super::build::{Refusal, expand_home};
 use super::context::load_cfg;
 use super::problems::print_notes;
 use super::render::{sanitise, shown_path};
@@ -77,11 +77,7 @@ pub fn run(env: &Env, args: &DupesArgs) -> anyhow::Result<ExitCode> {
             Ok(plan) => plan,
             Err(e) => return out.fail(2, &e.to_string()),
         };
-        let targets = [Target {
-            heading: "Duplicate file".into(),
-            app: None,
-            plan,
-        }];
+        let targets = [target(plan)];
         return apply(env, &cfg, &notes, out, &targets, act, &[]);
     }
     store_once(env, args, &cfg, &notes, out)
@@ -95,30 +91,13 @@ fn store_once(
     notes: &[ErrorEntry],
     out: Out,
 ) -> anyhow::Result<ExitCode> {
-    let opts = Options {
-        min: args.min,
-        limit: usize::MAX,
-        of: args.share.as_ref().map(|p| expand_home(env, p)),
-    };
-    let mut report = match dupes(env, cfg, env.now(), &opts) {
+    let of = args.share.as_ref().map(|p| expand_home(env, p));
+    let report = match shareable(env, cfg, of, args.min) {
         Ok(report) => report,
-        Err(e) => return out.fail(2, &e.to_string()),
+        Err(r) => return out.fail(r.exit_code, &r.message),
     };
-    if args.share.is_some() && report.groups.is_empty() {
-        return out.fail(1, "found no other copy of this file");
-    }
-    report.groups.retain(|g| g.can_share);
-    if report.groups.is_empty() {
-        return out.fail(1, NOTHING);
-    }
     if !out.json {
-        print_groups(env, &report.groups)?;
-        writeln!(
-            anstream::stdout().lock(),
-            "every copy stays; storing each once frees {}",
-            fmt_size(report.share_saves)
-        )?;
-        print_uncompressed(&report.groups)?;
+        write!(anstream::stdout().lock(), "{}", share_text(env, &report))?;
         print_notes(notes)?;
     }
     if args.act.dry_run {
@@ -159,33 +138,78 @@ fn store_once(
     Ok(ExitCode::from(if failed.is_empty() { 0 } else { 3 }))
 }
 
-fn print_groups(env: &Env, groups: &[Group]) -> anyhow::Result<()> {
-    let mut to = anstream::stdout().lock();
+/// The groups whose content can be stored once: those of the file `of`, or
+/// every one from `min` bytes. Refused when there are none.
+pub(super) fn shareable(
+    env: &Env,
+    cfg: &Config,
+    of: Option<PathBuf>,
+    min: u64,
+) -> Result<DupeReport, Refusal> {
+    let one = of.is_some();
+    let opts = Options {
+        min,
+        limit: usize::MAX,
+        of,
+    };
+    let mut report =
+        dupes(env, cfg, env.now(), &opts).map_err(|e| Refusal::new(2, e.to_string()))?;
+    if one && report.groups.is_empty() {
+        return Err(Refusal::new(1, "found no other copy of this file"));
+    }
+    report.groups.retain(|g| g.can_share);
+    if report.groups.is_empty() {
+        return Err(Refusal::new(1, NOTHING));
+    }
+    Ok(report)
+}
+
+/// The plan that trashes a copy, under its preview heading.
+pub(super) fn target(plan: Plan) -> Target {
+    Target {
+        heading: "Duplicate file".into(),
+        app: None,
+        plan,
+    }
+}
+
+/// The preview of storing the report's groups once.
+pub(super) fn share_text(env: &Env, report: &DupeReport) -> String {
+    format!(
+        "{}every copy stays; storing each once frees {}\n{}",
+        groups_text(env, &report.groups),
+        fmt_size(report.share_saves),
+        uncompressed_text(&report.groups)
+    )
+}
+
+fn groups_text(env: &Env, groups: &[Group]) -> String {
+    let mut text = String::new();
     for g in groups {
-        writeln!(
-            to,
-            "{} each, {} copies, {} extra",
+        text.push_str(&format!(
+            "{} each, {} copies, {} extra\n",
             fmt_size(g.len),
             g.copies.len(),
             fmt_size(g.extra)
-        )?;
+        ));
         for c in &g.copies {
             let shares = if c.shares {
                 "  (stored once already)"
             } else {
                 ""
             };
-            writeln!(to, "    {}{shares}", shown_path(env, &c.path))?;
+            text.push_str(&format!("    {}{shares}\n", shown_path(env, &c.path)));
         }
     }
-    Ok(())
+    text
 }
 
-fn print_uncompressed(groups: &[Group]) -> std::io::Result<()> {
+fn uncompressed_text(groups: &[Group]) -> String {
     if groups.iter().any(|g| g.size_uncompressed) {
-        writeln!(anstream::stdout().lock(), "note: {NOTE_UNCOMPRESSED}")?;
+        format!("note: {NOTE_UNCOMPRESSED}\n")
+    } else {
+        String::new()
     }
-    Ok(())
 }
 
 fn list(env: &Env, args: &DupesArgs) -> anyhow::Result<ExitCode> {
@@ -200,8 +224,8 @@ fn list(env: &Env, args: &DupesArgs) -> anyhow::Result<ExitCode> {
         print_json_entries("dupes", &report, &notes)?;
         return Ok(ExitCode::SUCCESS);
     }
-    print_groups(env, &report.groups)?;
     let mut to = anstream::stdout().lock();
+    write!(to, "{}", groups_text(env, &report.groups))?;
     writeln!(
         to,
         "\n{} files of {} or more are here more than once; the extra copies take {}",
@@ -216,8 +240,8 @@ fn list(env: &Env, args: &DupesArgs) -> anyhow::Result<ExitCode> {
             fmt_size(report.share_saves)
         )?;
     }
+    write!(to, "{}", uncompressed_text(&report.groups))?;
     drop(to);
-    print_uncompressed(&report.groups)?;
     print_notes(&notes)?;
     Ok(ExitCode::SUCCESS)
 }

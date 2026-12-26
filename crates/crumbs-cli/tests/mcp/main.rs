@@ -350,3 +350,4 @@ fn answer_inline(server: &mut Server, id: &str, key: &str, answer: Value) -> Val
 }
 
 mod read_stdout;
+mod storage;

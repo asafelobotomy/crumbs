@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.13.0
+
+- **AI agents can use the storage tools.** `crumbs mcp` now also shows how full your drives are, your biggest files, which folders take the space and which grew, duplicates, and crumBS's advice. An agent can prepare moving a big file or a spare copy to the trash, or storing duplicates once, and nothing happens until you say yes to that plan. A copy goes to the trash only while the other one is still there and the same.
+
 ## 0.12.3
 
 - **Screen readers say what every field is** on crumBS's page in uQ Settings.

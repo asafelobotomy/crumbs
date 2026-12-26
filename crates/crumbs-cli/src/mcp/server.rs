@@ -60,7 +60,7 @@ impl Server {
             privilege: Arc::new(Privilege::for_server),
             #[cfg(test)]
             clock_shift: Arc::default(),
-            tool_router: Server::tool_router(),
+            tool_router: Server::tool_router() + Server::storage_router(),
         }
     }
 

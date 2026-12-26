@@ -123,17 +123,25 @@ mod tests {
         assert_eq!(
             names,
             [
+                "advice",
                 "app_show",
                 "apply",
                 "apps_list",
+                "big_files",
                 "doctor",
+                "drives",
+                "duplicates",
+                "folder_map",
                 "history",
                 "orphans",
+                "preview_big_trash",
                 "preview_clean",
+                "preview_duplicate_trash",
+                "preview_duplicates_share",
                 "preview_orphans",
                 "preview_restore",
                 "preview_uninstall",
-                "scan"
+                "scan",
             ]
         );
         for tool in &tools {
