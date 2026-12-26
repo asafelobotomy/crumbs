@@ -7,7 +7,7 @@ set -eu
 cd "$(dirname "$0")/.."
 VERSION=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
 build=${CRUMBS_GUI_BUILD_DIR:-target/gui-release}
-cmake -S gui -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCRUMBS_GUI_TESTS=OFF >&2
+cmake -S gui -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCRUMBS_GUI_TESTS=OFF -DCMAKE_SKIP_RPATH=ON >&2
 cmake --build "$build" >&2
 mkdir -p dist
 out=dist/crumbs-gui-$VERSION-x86_64-linux
