@@ -42,7 +42,7 @@ click() { xdotool mousemove "$1" "$2" click 1; }
 "$build/crumbs-gui" --version | grep -q '^crumbs-gui [0-9]' || fail "--version"
 if "$build/crumbs-gui" --tab nonsense >/dev/null 2>&1; then fail "an unknown tab was taken"; fi
 
-Xvfb :97 -screen 0 1180x780x24 >/dev/null 2>&1 &
+Xvfb :97 -noreset -screen 0 1180x780x24 >/dev/null 2>&1 &
 sleep 1
 
 # 1. The window opens on the dashboard and reads the cheap things, and only those.
