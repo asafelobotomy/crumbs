@@ -31,6 +31,8 @@ QtObject {
         })
 
     property bool loaded: false
+    /// A plan (runPlan) is being asked about or is running.
+    property bool planning: false
 
     /// Reads page.toml once. The window calls it before it asks for anything.
     function ensure() {
@@ -38,28 +40,49 @@ QtObject {
             cmds.load(Host.commandTable());
     }
 
+    /// The commands of page.toml, then the guided cleanup's own (gui/wizard.toml).
     function load(text) {
         cmds.loaded = true;
         const out = {};
         try {
-            const doc = Toml.parseToml(text);
-            for (const c of doc.command || []) {
-                if (typeof c.id !== "string" || !Array.isArray(c.argv) || c.argv.length < 2)
-                    throw new Error("a command without id or argv");
-                out[c.id] = {
-                    // The fixed arguments as written; only the program is the one found here.
-                    argv: [Host.program].concat(c.argv.slice(1)),
-                    patterns: (c.args || []).map(a => new RegExp(a.pattern)),
-                    confirm: typeof c.confirm === "string" ? c.confirm : "",
-                    timeout: c.timeout_ms > 0 ? c.timeout_ms : 10000,
-                    files: c.watch && Array.isArray(c.watch.files) ? c.watch.files : []
-                };
+            for (const source of [text, Host.ownCommands()]) {
+                for (const c of Toml.parseToml(source).command || []) {
+                    if (typeof c.id !== "string" || !Array.isArray(c.argv) || c.argv.length < 2 || c.id in out)
+                        throw new Error("a command without id or argv, or listed twice");
+                    out[c.id] = {
+                        // The fixed arguments as written; only the program is the one found here.
+                        argv: [Host.program].concat(c.argv.slice(1)),
+                        patterns: (c.args || []).map(a => new RegExp(a.pattern)),
+                        // How many times the last argument may be given (wizard.toml).
+                        repeat: c.repeat > 1 && (c.args || []).length > 0 ? c.repeat : 1,
+                        confirm: typeof c.confirm === "string" ? c.confirm : "",
+                        timeout: c.timeout_ms > 0 ? c.timeout_ms : 10000,
+                        files: c.watch && Array.isArray(c.watch.files) ? c.watch.files : []
+                    };
+                }
             }
             cmds.problem = Object.keys(out).length > 0 ? "" : "page.toml lists no commands.";
         } catch (e) {
             cmds.problem = "page.toml couldn't be read: " + e.message;
         }
         cmds.table = out;
+    }
+
+    /// "" when `list` is what the command `c` takes: every argument a string that matches its
+    /// pattern and is no option, the last one given up to `repeat` times and never twice the same.
+    function argsProblem(c, list) {
+        if (!c)
+            return "unknown command";
+        const n = c.patterns.length;
+        if (list.length < n || list.length > n - 1 + c.repeat)
+            return "wrong arguments";
+        for (let i = 0; i < list.length; i++) {
+            if (typeof list[i] !== "string" || list[i].charAt(0) === "-" || !c.patterns[Math.min(i, n - 1)].test(list[i]))
+                return "wrong arguments";
+            if (i >= n && list.indexOf(list[i]) < i)
+                return "wrong arguments";
+        }
+        return "";
     }
 
     function later(callback, result) {
@@ -71,14 +94,9 @@ QtObject {
         cmds.ensure();
         const c = cmds.table[id];
         const list = Array.isArray(args) ? args : [];
-        if (!c)
-            return cmds.later(callback, { error: "unknown command" });
-        if (list.length !== c.patterns.length)
-            return cmds.later(callback, { error: "wrong arguments" });
-        for (let i = 0; i < list.length; i++) {
-            if (typeof list[i] !== "string" || list[i].charAt(0) === "-" || !c.patterns[i].test(list[i]))
-                return cmds.later(callback, { error: "wrong arguments" });
-        }
+        const problem = cmds.argsProblem(c, list);
+        if (problem !== "")
+            return cmds.later(callback, { error: problem });
         if (cmds.running[id] === true)
             return cmds.later(callback, { error: "already running" });
         if (c.confirm === "")
@@ -93,6 +111,43 @@ QtObject {
                 cmds.start(id, c, list, callback);
             else
                 cmds.later(callback, { error: "Cancelled", cancelled: true });
+        });
+    }
+
+    /// Several changes behind one question (the guided cleanup): `steps` are {command, args}.
+    /// Every step is checked before the question is asked; after a yes they run one after the
+    /// other (`started()` first, `each(index, result)` after every one), then `done(cancelled)`.
+    /// A no runs nothing.
+    function runPlan(steps, question, started, each, done) {
+        cmds.ensure();
+        const bad = steps.length === 0 || steps.some(s => cmds.argsProblem(cmds.table[s.command], s.args) !== ""
+            || cmds.table[s.command].confirm === "");
+        if (bad || !cmds.asker || cmds.planning)
+            return cmds.later(done, true);
+        cmds.planning = true;
+        const next = i => {
+            if (i >= steps.length) {
+                cmds.planning = false;
+                return done(false);
+            }
+            const s = steps[i];
+            if (cmds.running[s.command] === true) {
+                each(i, { error: "already running" });
+                return next(i + 1);
+            }
+            cmds.start(s.command, cmds.table[s.command], s.args, result => {
+                each(i, result);
+                // After the answer has been handled, like every other answer here.
+                Qt.callLater(() => next(i + 1));
+            });
+        };
+        cmds.asker.ask(question, yes => {
+            if (yes) {
+                started();
+                return next(0);
+            }
+            cmds.planning = false;
+            cmds.later(done, true);
         });
     }
 

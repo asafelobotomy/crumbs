@@ -281,6 +281,7 @@ Exit codes: 0 ok, 1 error, 2 usage error or ambiguous app, 3 partial failure (in
 
 | Tab | What it does |
 |---|---|
+| Guided cleanup | the tools below as steps: mark what should go on each, check the list at the end, confirm once |
 | Clean up | every kind of file crumBS can clear from your home folder, with what is in it |
 | System | package caches, old logs, crash dumps, snapshots and the rest that needs your password |
 | Big files | the biggest files on every drive; one in your home folder can go to the trash |
@@ -291,7 +292,9 @@ Exit codes: 0 ok, 1 error, 2 usage error or ambiguous app, 3 partial failure (in
 | History | what was removed, and "Put back" for what went to the trash |
 | Preferences | which kinds are cleaned, the daily upkeep, the low-space warning |
 
-The window runs the `crumbs` command for everything, so the safety rules, the trash and the history are the same. Nothing is removed before you have confirmed it. `crumbs-gui --tab big` opens a tab directly (`dashboard`, `clean`, `system`, `big`, `folders`, `duplicates`, `apps`, `leftovers`, `history`, `preferences`); if the window is already open, it comes forward on that tab. Ctrl+Tab moves between tabs, F5 reads everything again.
+The window runs the `crumbs` command for everything, so the safety rules, the trash and the history are the same. Nothing is removed before you have confirmed it. `crumbs-gui --tab big` opens a tab directly (`dashboard`, `wizard`, `clean`, `system`, `big`, `folders`, `duplicates`, `apps`, `leftovers`, `history`, `preferences`); if the window is already open, it comes forward on that tab. Ctrl+Tab moves between tabs, F5 reads everything again.
+
+**Guided cleanup** is for clearing up in one sitting. Its steps are Your files, System, Big files, Duplicates and Leftovers. The kinds of your own files that `crumbs clean` cleans by itself start marked; everything else is yours to mark. The Review step lists what is marked: what is deleted for good, what needs your password and can't be undone, and what goes to the trash. "Clean up now" asks once, then runs it all: your kinds in one `crumbs clean`, the system's in one `crumbs clean --system` (so one password), and each marked file, copy and leftover after that. Of a duplicated file the first copy stays. What went to the trash is in History afterwards. Uninstalling an app is not part of it.
 
 It needs Qt 6.7 or newer and follows uQ's theme when uQ is installed; elsewhere it uses its own dark look.
 

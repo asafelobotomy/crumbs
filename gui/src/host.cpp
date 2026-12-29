@@ -9,7 +9,7 @@ namespace crumbsgui {
 
 QStringList tabNames()
 {
-    return {QStringLiteral("dashboard"), QStringLiteral("clean"), QStringLiteral("system"),
+    return {QStringLiteral("dashboard"), QStringLiteral("wizard"), QStringLiteral("clean"), QStringLiteral("system"),
             QStringLiteral("big"), QStringLiteral("folders"), QStringLiteral("duplicates"),
             QStringLiteral("apps"), QStringLiteral("leftovers"), QStringLiteral("history"),
             QStringLiteral("preferences")};
@@ -47,6 +47,12 @@ QString Host::home() const { return QDir::homePath(); }
 QString Host::commandTable() const
 {
     QFile f(QStringLiteral(":/crumbs/page/page.toml"));
+    return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
+}
+
+QString Host::ownCommands() const
+{
+    QFile f(QStringLiteral(":/crumbs/wizard.toml"));
     return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
 }
 

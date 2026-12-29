@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.15.0
+
+- **Guided cleanup.** A new tab in the window takes you through it step by step: your files, the system's, big files, duplicates and leftovers. On each step you mark what should go, and what crumBS cleans by itself is already marked. The last step lists everything you marked and what happens to each thing. Then you are asked once, and it is all cleaned in one go. The system's files ask for your password once, not once for each kind.
+- Nothing is removed before that one answer, and the tabs for each tool still work as before. Uninstalling apps stays on the Apps tab.
+- `crumbs-gui --tab wizard` opens the window on it, and the dashboard has a button for it.
+
 ## 0.14.1
 
 - The files that build and check crumBS are updated. Nothing changes in how it looks or works.

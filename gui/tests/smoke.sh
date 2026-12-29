@@ -2,7 +2,8 @@
 # Opens crumBS's window under Xvfb on a stand-in crumbs (fake-crumbs.sh, the Settings page's
 # fixtures) and checks: the dashboard's reads run; a change asks first, Cancel runs nothing and
 # Confirm runs exactly the page.toml command; a second launch hands its tab to the open window
-# and exits; nothing it started outlives it; no QML warning was logged.
+# and exits; the guided cleanup asks once for everything marked and runs it; nothing it started
+# outlives it; no QML warning was logged.
 # Needs: xorg-server-xvfb, xdotool, imagemagick (for shots), a font.
 # Its scratch folder (mktemp, a few small files) is left for the system to clear.
 #
@@ -92,7 +93,37 @@ sleep 1
 shot cleaned
 [ "$(grep -c "^clean" "$FAKE_CRUMBS_LOG")" = 1 ] || fail "the cleanup ran more than once"
 
-# 5. Closing it ends everything it started, and it logged no warning.
+# 5. The guided cleanup: marks on every step, one question; Cancel runs nothing, Confirm runs
+#    your kinds in one run each way and the system's in one (so one password), then reads again.
+"$build/crumbs-gui" --tab wizard >>"$work/log2" 2>&1 || fail "the wizard launch failed"
+wait_for 10 "the guided cleanup reads the system's files" called "scan --system --json"
+wait_for 10 "the guided cleanup looks for leftovers" called "orphans --json"
+sleep 1.5
+shot wizard-files
+: > "$FAKE_CRUMBS_LOG"
+click 1137 747; sleep 0.7             # Next: System
+click 227 202; click 227 243; sleep 0.3 # two of the system's kinds
+shot wizard-system
+click 1137 747; sleep 0.7             # Next: Big files
+click 227 202; sleep 0.3
+for _ in 1 2 3; do click 1137 747; sleep 0.7; done   # Duplicates, Leftovers, Review
+shot wizard-review
+click 1110 747; sleep 1.2             # Clean up now: the one question
+shot wizard-ask
+xdotool key Escape; sleep 1
+if grep -q "^clean\|--trash\|--clean" "$FAKE_CRUMBS_LOG"; then fail "a cancelled guided cleanup ran"; fi
+click 1110 747; sleep 1.2
+xdotool key Tab; sleep 0.2; xdotool key Return
+wait_for 15 "the guided cleanup trashes the big file" grep -q "^big --yes --json --trash /" "$FAKE_CRUMBS_LOG"
+sleep 2
+shot wizard-done
+called "clean --yes --json cache thumbnails trash temp browser-cache" || fail "your kinds deleted for good didn't run as one"
+called "clean --yes --json appimage-old logs" || fail "your kinds for the trash didn't run as one"
+called "clean --system --yes --json pkg-cache orphan-pkgs" || fail "the system's kinds didn't run as one"
+[ "$(grep -c "^clean" "$FAKE_CRUMBS_LOG")" = 3 ] || fail "the guided cleanup ran clean more or less than three times"
+if grep -q -- "--force\|--permanent\|--close-running\| -i" "$FAKE_CRUMBS_LOG"; then fail "the guided cleanup forced something"; fi
+
+# 6. Closing it ends everything it started, and it logged no warning.
 kill $pid
 wait $pid 2>/dev/null || true
 sleep 0.5

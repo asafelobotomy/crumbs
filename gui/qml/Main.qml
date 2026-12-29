@@ -14,6 +14,7 @@ ApplicationWindow {
     /// The tabs in the sidebar's order: the key `--tab` takes, the name shown, the icon.
     readonly property var tabs: [
         { key: "dashboard", title: "Dashboard", icon: "dashboard" },
+        { key: "wizard", title: "Guided cleanup", icon: "wizard" },
         { key: "clean", title: "Clean up", icon: "clean" },
         { key: "system", title: "System", icon: "system" },
         { key: "big", title: "Big files", icon: "big" },
@@ -244,6 +245,17 @@ ApplicationWindow {
                 leftovers: leftovers
                 recent: recent
                 onOpen: key => win.openTab(key)
+            }
+            Wizard {
+                id: wizard
+                commands: win.ready ? cmds : null
+                onOpenTab: key => win.openTab(key)
+                onCleaned: {
+                    host.refreshDrives();
+                    host.wrote();
+                    space.refresh();
+                    dashboard.refresh();
+                }
             }
             SettingsTab {
                 title: "Clean up"

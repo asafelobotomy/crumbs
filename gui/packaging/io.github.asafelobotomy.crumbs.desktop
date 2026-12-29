@@ -10,7 +10,11 @@ Categories=System;Utility;Filesystem;Qt;
 Keywords=disk;space;storage;clean;cleanup;cache;trash;duplicates;uninstall;leftovers;
 StartupWMClass=crumbs-gui
 SingleMainWindow=true
-Actions=clean;big;apps;
+Actions=wizard;clean;big;apps;
+
+[Desktop Action wizard]
+Name=Guided cleanup
+Exec=crumbs-gui --tab wizard
 
 [Desktop Action clean]
 Name=Clean up

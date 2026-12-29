@@ -55,6 +55,7 @@ qt_add_qml_module(crumbs-gui
 # - CrumbsStyle: the Qt Quick Controls style of every button, field and bar in it.
 file(GLOB PAGE_FILES CONFIGURE_DEPENDS ${PAGE}/*.qml ${PAGE}/*.js ${PAGE}/page.toml)
 qt_add_resources(crumbs-gui page PREFIX /crumbs/page BASE ${PAGE} FILES ${PAGE_FILES})
+qt_add_resources(crumbs-gui own PREFIX /crumbs FILES wizard.toml)
 file(GLOB SETTINGS_FILES CONFIGURE_DEPENDS settings/*.qml settings/qmldir)
 qt_add_resources(crumbs-gui settings PREFIX /qt/qml/org/uq/settings BASE settings FILES ${SETTINGS_FILES})
 file(GLOB STYLE_FILES CONFIGURE_DEPENDS style/*.qml style/qmldir)

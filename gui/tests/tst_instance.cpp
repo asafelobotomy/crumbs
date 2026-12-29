@@ -63,7 +63,8 @@ private slots:
 
     void tabNamesMatchTheUsage()
     {
-        QCOMPARE(crumbsgui::tabNames().size(), 10);
+        QCOMPARE(crumbsgui::tabNames().size(), 11);
+        QVERIFY(crumbsgui::tabNames().contains(QStringLiteral("wizard")));
         QVERIFY(crumbsgui::tabNames().contains(QStringLiteral("preferences")));
     }
 };

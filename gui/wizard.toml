@@ -1,0 +1,31 @@
+# Commands only the window's guided cleanup runs, beside those of uq/pages/crumbs/page.toml.
+# They are that file's `clean` commands, for several kinds in one run: `repeat` is how many
+# times the last argument may be given, each one matching its pattern. So the system's kinds ask
+# for the password once. Like page.toml's, none forces anything, and each asks first: the
+# guided cleanup asks one question for everything marked, and nothing runs before the answer.
+[[command]]
+id = "wizard-clean"
+argv = ["/usr/bin/crumbs", "clean", "--yes", "--json"]
+output = "json"
+timeout_ms = 1200000
+args = [{ name = "category", pattern = '^(appimage-old|logs|build-output|agent-history|game-data)$' }]
+repeat = 5
+confirm = "Clean up %s? Items go to the trash, and crumBS can put them back."
+
+[[command]]
+id = "wizard-clean-for-good"
+argv = ["/usr/bin/crumbs", "clean", "--yes", "--json"]
+output = "json"
+timeout_ms = 1200000
+args = [{ name = "category", pattern = '^(cache|thumbnails|browser-cache|dev-cache|app-cache|trash|temp|aur-build|containers|flatpak-unused|ai-models|game-cache)$' }]
+repeat = 12
+confirm = "Clean up %s? This deletes them for good."
+
+[[command]]
+id = "wizard-clean-system"
+argv = ["/usr/bin/crumbs", "clean", "--system", "--yes", "--json"]
+output = "json"
+timeout_ms = 1200000
+args = [{ name = "category", pattern = '^(pkg-cache|orphan-pkgs|journal|coredumps|system-temp|flatpak-unused-system|snapshots)$' }]
+repeat = 7
+confirm = "Clean up %s for the whole system? This needs your password and can't be undone."

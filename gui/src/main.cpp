@@ -18,7 +18,7 @@ static const char *const Usage =
     "usage: crumbs-gui [--tab TAB] [--new-window]\n"
     "       crumbs-gui --version | --help\n\n"
     "Opens crumBS's window, or brings the open one to the front.\n"
-    "TAB is one of: dashboard, clean, system, big, folders, duplicates, apps, leftovers,\n"
+    "TAB is one of: dashboard, wizard, clean, system, big, folders, duplicates, apps, leftovers,\n"
     "history, preferences.\n";
 
 int main(int argc, char **argv)
