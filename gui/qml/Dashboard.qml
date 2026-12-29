@@ -127,9 +127,15 @@ SettingsTab {
             PillButton {
                 objectName: "dashClean"
                 text: "Review and clean up"
-                primary: true
                 iconName: "clean"
                 onClicked: dash.open("clean")
+            }
+            PillButton {
+                objectName: "dashWizard"
+                text: "Guided cleanup"
+                primary: true
+                iconName: "wizard"
+                onClicked: dash.open("wizard")
             }
         }
         ProgressBar {

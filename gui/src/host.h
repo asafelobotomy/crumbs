@@ -45,6 +45,8 @@ public:
 
     /// page.toml, the one list of commands the window may run (the Settings page's own).
     Q_INVOKABLE QString commandTable() const;
+    /// The guided cleanup's own commands (gui/wizard.toml), in page.toml's form.
+    Q_INVOKABLE QString ownCommands() const;
     /// Follows a file (`~/` is the home folder): `filesChanged` when it, or its folder, changes.
     Q_INVOKABLE void follow(const QString &path);
 
